@@ -1638,6 +1638,7 @@ export class PayrollService {
           year: run.year,
           state: ptState,
           grossSalary: ptBasis,
+          gender: ecEmp.gender,
         });
         if (pt.taxAmount > 0) {
           deductions.push({ code: "PT", name: "Professional Tax", amount: pt.taxAmount });

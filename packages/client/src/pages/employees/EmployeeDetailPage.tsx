@@ -50,6 +50,7 @@ import toast from "react-hot-toast";
 import {
   resolveSalaryComponents,
   professionalTaxAmount,
+  INDIA_PT_STATES,
   type PFDetails,
   type ResolverComponent,
 } from "@emp-payroll/shared";
@@ -1033,6 +1034,7 @@ export function EmployeeDetailPage() {
           dateOfJoining={emp.date_of_joining?.slice(0, 10)}
           dateOfExit={emp.dateOfExit?.slice(0, 10)}
           taxInfo={taxInfo}
+          gender={emp.gender}
           locationState={
             emp.location_state ||
             (/\b(bangalore|bengaluru)\b/i.test(emp.location_name || "") ? "KA" : undefined)
@@ -1297,34 +1299,8 @@ export function EmployeeDetailPage() {
                 label="State for PT (override)"
                 defaultValue={taxInfo.state || ""}
                 options={[
-                  { value: "", label: "Use org default" },
-                  { value: "AP", label: "Andhra Pradesh" },
-                  { value: "AS", label: "Assam" },
-                  { value: "BR", label: "Bihar" },
-                  { value: "CG", label: "Chhattisgarh" },
-                  { value: "DL", label: "Delhi (No PT)" },
-                  { value: "GA", label: "Goa" },
-                  { value: "GJ", label: "Gujarat" },
-                  { value: "HR", label: "Haryana (No PT)" },
-                  { value: "HP", label: "Himachal Pradesh (No PT)" },
-                  { value: "JH", label: "Jharkhand" },
-                  { value: "JK", label: "Jammu & Kashmir (No PT)" },
-                  { value: "KA", label: "Karnataka" },
-                  { value: "KL", label: "Kerala" },
-                  { value: "MP", label: "Madhya Pradesh" },
-                  { value: "MH", label: "Maharashtra" },
-                  { value: "MN", label: "Manipur" },
-                  { value: "ML", label: "Meghalaya" },
-                  { value: "OD", label: "Odisha" },
-                  { value: "PB", label: "Punjab" },
-                  { value: "RJ", label: "Rajasthan" },
-                  { value: "SK", label: "Sikkim" },
-                  { value: "TN", label: "Tamil Nadu" },
-                  { value: "TS", label: "Telangana" },
-                  { value: "TR", label: "Tripura" },
-                  { value: "UP", label: "Uttar Pradesh (No PT)" },
-                  { value: "UK", label: "Uttarakhand (No PT)" },
-                  { value: "WB", label: "West Bengal" },
+                  { value: "", label: "Use work location / org default" },
+                  ...INDIA_PT_STATES,
                 ]}
               />
             </div>
@@ -1844,6 +1820,7 @@ function SalaryAssignForm({
   currentCTC,
   currentOverrides,
   locationState,
+  gender,
   pfDetails,
   esiDetails,
   dateOfJoining,
@@ -1861,10 +1838,8 @@ function SalaryAssignForm({
   esiDetails?: { isEligible?: boolean };
   dateOfJoining?: string;
   dateOfExit?: string;
-  // Only `deductPT` is consumed here — the preview honours the per-employee
-  // "Deduct Professional Tax?" toggle so it doesn't show a ₹200 PT line for
-  // employees that have PT switched off.
   locationState?: string;
+  gender?: string;
   taxInfo?: {
     deductPT?: boolean;
     deductTDS?: boolean;
@@ -1994,13 +1969,7 @@ function SalaryAssignForm({
   const monthlyStructureDeductions = deductionRows.reduce((sum, c) => sum + c.monthlyAmount, 0);
   const monthlyReimbursements = reimbursementRows.reduce((sum, c) => sum + c.monthlyAmount, 0);
   const monthlyEPF = previewPF.employeeEPF;
-  // Professional Tax — flat ₹200/month estimate. PT is state-specific
-  // (₹200 is the common top slab; some states levy less, Delhi/Haryana
-  // none) and the engine computes the real figure at payroll-run time.
-  // The preview used to subtract this ₹200 *silently* inside "Approx Net
-  // Pay", so the breakdown never reconciled — Gross − EPF was always ₹200
-  // above the shown Net. Now it's its own line AND it honours the
-  // employee's "Deduct PT" toggle: when PT is off, no ₹200 is applied.
+  // Use the same state, period and employee gender as payroll.
   const ptDeducted = taxInfo?.deductPT !== false && !orgSettings?.ptDisabled;
   const monthlyPT = ptDeducted
     ? professionalTaxAmount(
@@ -2008,6 +1977,7 @@ function SalaryAssignForm({
         monthlyGross,
         previewMonth,
         previewYear,
+        gender,
       )
     : 0;
   const monthlyEmployerEPS = previewPF.employerEPS;

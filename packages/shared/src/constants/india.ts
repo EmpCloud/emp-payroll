@@ -173,13 +173,8 @@ export const PT_SLABS: Record<string, PTSlab[]> = {
     { min: 25001, max: 33333, tax: 167 },
     { min: 33334, max: Infinity, tax: 208 },
   ],
-  // Rajasthan
-  RJ: [
-    { min: 0, max: 12000, tax: 0 },
-    { min: 12001, max: 15000, tax: 100 },
-    { min: 15001, max: 25000, tax: 150 },
-    { min: 25001, max: Infinity, tax: 200 },
-  ],
+  // Rajasthan: no statewide salary PT levy; remove the unsupported monthly schedule.
+  RJ: [],
   // Odisha
   OD: [
     { min: 0, max: 13304, tax: 0 },
@@ -214,7 +209,7 @@ export const PT_SLABS: Record<string, PTSlab[]> = {
     { min: 41667, max: 83333, tax: 150 },
     { min: 83334, max: Infinity, tax: 200 },
   ],
-  // Chhattisgarh
+  // Chhattisgarh historical slabs; professionalTaxAmount applies the April 2011 exemption.
   CG: [
     { min: 0, max: 12500, tax: 0 },
     { min: 12501, max: 16666, tax: 125 },
@@ -242,7 +237,19 @@ export const PT_SLABS: Record<string, PTSlab[]> = {
   // Sikkim
   SK: [
     { min: 0, max: 20000, tax: 0 },
-    { min: 20001, max: Infinity, tax: 200 },
+    { min: 20001, max: 30000, tax: 125 },
+    { min: 30001, max: 40000, tax: 150 },
+    { min: 40001, max: Infinity, tax: 200 },
+  ],
+  // Mizoram: salary schedule in notification J.17011/1/2017-TAX, 11 July 2024.
+  MZ: [
+    { min: 0, max: 5000, tax: 0 },
+    { min: 5001, max: 8000, tax: 75 },
+    { min: 8001, max: 10000, tax: 120 },
+    { min: 10001, max: 12000, tax: 150 },
+    { min: 12001, max: 15000, tax: 180 },
+    { min: 15001, max: 20000, tax: 195 },
+    { min: 20001, max: Infinity, tax: 208 },
   ],
   // Goa
   GA: [

@@ -65,6 +65,57 @@ describe("Payroll computation with the real effective-dated PF engine", () => {
     restoreTaxSpy = undefined;
   });
 
+  it.each(["organization", "employee"])(
+    "does not deduct PT when Chhattisgarh is set on the %s",
+    async (source) => {
+      fixture.profiles[100].tax_info = { deductPT: true, deductTDS: false };
+      if (source === "organization") fixture.settings.state = "CG";
+      else fixture.profiles[100].tax_info.state = "CG";
+      await service.computePayroll("run-1", "1");
+      const [slip] = payslips();
+      expect(JSON.parse(slip.deductions).some((line: any) => line.code === "PT")).toBe(false);
+      expect(slip.net_pay).toBe(47000);
+    },
+  );
+
+  it.each([
+    ["Gujarat", 200],
+    ["West Bengal", 140],
+    ["Odisha", 0],
+    ["Rajasthan", 0],
+    ["Nagaland", 208],
+    ["Mizoram", 208],
+    ["Tripura", 208],
+  ])("uses verified %s PT in the payslip", async (state, expected) => {
+    setup({ month: 11 });
+    fixture.settings.state = state;
+    fixture.profiles[100].tax_info = { deductPT: true, deductTDS: false };
+    await service.computePayroll("run-1", "1");
+    const [slip] = payslips();
+    const deduction = JSON.parse(slip.deductions).find((line: any) => line.code === "PT");
+    expect(deduction?.amount ?? 0).toBe(expected);
+    expect(slip.net_pay).toBe(47000 - Number(expected));
+  });
+
+  it.each([
+    ["female", 0],
+    ["male", 200],
+  ])("honours Maharashtra %s salary exemption", async (gender, expected) => {
+    Object.assign(fixture.employees[0], { gender });
+    fixture.settings.state = "MH";
+    fixture.profiles[100].tax_info = { deductPT: true, deductTDS: false };
+    fixture.salaries[100].gross_salary = 300000;
+    fixture.salaries[100].components = [
+      { code: "BASIC", type: "earning", monthlyAmount: 10000 },
+      { code: "HRA", type: "earning", monthlyAmount: 15000 },
+    ];
+    await service.computePayroll("run-1", "1");
+    const [slip] = payslips();
+    const deduction = JSON.parse(slip.deductions).find((line: any) => line.code === "PT");
+    expect(deduction?.amount ?? 0).toBe(expected);
+    expect(slip.net_pay).toBe(23800 - Number(expected));
+  });
+
   it.each([0, 1000])(
     "includes gross-based night allowance in ESI even with loan EMI %s",
     async (emi) => {
