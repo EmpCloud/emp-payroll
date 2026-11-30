@@ -459,6 +459,31 @@ describe("computeESI", () => {
 
 describe("computeProfessionalTax", () => {
   it.each([
+    ["CG", 15000, 4, 2011],
+    ["CG", 18000, 8, 2026],
+    ["CG", 50000, 2, 2026],
+    ["CG", 100000, 11, 2026],
+    [" cg ", 50000, 11, 2026],
+    ["Chhattisgarh", 50000, 11, 2026],
+  ])("exempts Chhattisgarh (%s, salary %s, %s/%s)", (state, grossSalary, month, year) => {
+    expect(
+      computeProfessionalTax({ employeeId: "1", state, grossSalary, month, year }).taxAmount,
+    ).toBe(0);
+  });
+
+  it("preserves the earlier Chhattisgarh calculation before April 2011", () => {
+    expect(
+      computeProfessionalTax({
+        employeeId: "1",
+        state: "CG",
+        grossSalary: 50000,
+        month: 3,
+        year: 2011,
+      }).taxAmount,
+    ).toBe(200);
+  });
+
+  it.each([
     [24999, 8, 0],
     [25000, 8, 200],
     [50000, 2, 300],

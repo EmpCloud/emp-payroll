@@ -117,10 +117,11 @@ export function computeProfessionalTax(params: {
   year: number;
   state: string;
   grossSalary: number;
+  gender?: string | null;
 }): ProfessionalTax {
   const { employeeId, month, year, state, grossSalary } = params;
 
-  const taxAmount = professionalTaxAmount(state, grossSalary, month, year);
+  const taxAmount = professionalTaxAmount(state, grossSalary, month, year, params.gender);
 
   return { employeeId, month, year, state, grossSalary, taxAmount };
 }

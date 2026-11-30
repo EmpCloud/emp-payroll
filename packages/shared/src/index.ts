@@ -26,4 +26,4 @@ export type {
   ResolverWarning,
 } from "./utils/salary-resolver";
 
-export { professionalTaxAmount } from "./utils/professional-tax";
+export { professionalTaxAmount, INDIA_PT_STATES } from "./utils/professional-tax";
