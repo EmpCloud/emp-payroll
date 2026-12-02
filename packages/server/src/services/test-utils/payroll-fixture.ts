@@ -23,8 +23,19 @@ export function makePayrollFixture(
   }));
   const profiles: Record<number, any> = {};
   const salaries: Record<number, any> = {};
+  const salaryHistory: Record<number, any[]> = {};
+  const salaryStructures: { id: string; empcloud_org_id: number }[] = [];
   const attendance: Record<number, any[]> = {};
   const summaries: Record<number, any> = {};
+  const attendanceOverrides: Array<{
+    org_id: number;
+    empcloud_user_id: number;
+    month: number;
+    year: number;
+    total_days: number;
+    present_days: number;
+    lop_days: number;
+  }> = [];
   const templates: Record<string, any[]> = {};
   const loans: Record<number, any[]> = {};
   const reimbursements: Record<number, any[]> = {};
@@ -62,6 +73,29 @@ export function makePayrollFixture(
       return null;
     }),
     findMany: vi.fn(async (table: string, options?: any) => {
+      if (table === "employee_salaries") {
+        const employeeId = Number(options.filters.empcloud_user_id);
+        const data = [...(salaryHistory[employeeId] ?? []), salaries[employeeId]].filter(Boolean);
+        return { data, total: data.length, totalPages: 1 };
+      }
+      if (table === "salary_structures") {
+        const { id, empcloud_org_id } = options.filters;
+        const data = salaryStructures.filter(
+          (s) => s.empcloud_org_id === empcloud_org_id && (!id || [id].flat().includes(s.id)),
+        );
+        return { data, total: data.length, totalPages: 1 };
+      }
+      if (table === "payroll_attendance_overrides") {
+        const { org_id, month, year, empcloud_user_id } = options.filters;
+        const data = attendanceOverrides.filter(
+          (row) =>
+            row.org_id === org_id &&
+            row.month === month &&
+            row.year === year &&
+            empcloud_user_id.includes(row.empcloud_user_id),
+        );
+        return { data, total: data.length };
+      }
       const data =
         table === "salary_components"
           ? (templates[options?.filters?.structure_id] ?? [])
@@ -141,8 +175,11 @@ export function makePayrollFixture(
     employees,
     profiles,
     salaries,
+    salaryHistory,
+    salaryStructures,
     attendance,
     summaries,
+    attendanceOverrides,
     templates,
     loans,
     reimbursements,

@@ -109,6 +109,7 @@ export function useCreatePayrollRun() {
 export function useComputePayroll(id: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ["compute-payroll", id],
     mutationFn: () => apiPost<any>(`/payroll/${id}/compute`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["payroll-runs"] });

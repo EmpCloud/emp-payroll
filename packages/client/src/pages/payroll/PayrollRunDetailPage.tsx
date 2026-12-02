@@ -1,4 +1,5 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { isAxiosError } from "axios";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -341,6 +342,11 @@ export function PayrollRunDetailPage() {
   const { data: runRes, isLoading } = usePayrollRun(id!);
   const { data: payslipsRes } = useRunPayslips(id!);
   const computeMutation = useComputePayroll(id!);
+  const computeError = isAxiosError(computeMutation.error)
+    ? computeMutation.error.response?.data?.error
+    : undefined;
+  const pfReview = computeError?.code === "PF_REVIEW_REQUIRED" ? computeError : undefined;
+  const reviewEmployeeId = pfReview?.details?.employeeId?.[0];
   const approveMutation = useApprovePayroll(id!);
   const payMutation = usePayPayroll(id!);
   const rerunMutation = useRerunPayroll(id!);
@@ -434,7 +440,9 @@ export function PayrollRunDetailPage() {
           : `Computed ${generated} payslip(s)`,
       );
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Compute failed");
+      if (err.response?.data?.error?.code !== "PF_REVIEW_REQUIRED") {
+        toast.error(err.response?.data?.error?.message || "Compute failed");
+      }
     }
   }
 
@@ -638,6 +646,26 @@ export function PayrollRunDetailPage() {
         <Badge variant={run.status}>{run.status}</Badge>
         {run.pay_date && <span>Pay date: {formatDate(run.pay_date)}</span>}
       </div>
+
+      {pendingCompute && pfReview && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p>{pfReview.message}</p>
+            {reviewEmployeeId && (
+              <Link
+                className="font-medium underline"
+                to={`/employees/${encodeURIComponent(reviewEmployeeId)}`}
+              >
+                Open employee profile
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* When the run is still in 'draft', the totals are 0 and rendered as
           '—'. Add a subtitle so it's obvious the values are pending compute

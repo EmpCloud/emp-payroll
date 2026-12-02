@@ -29,7 +29,7 @@
     "import": "导入",
     "importTitle": "从 CSV 文件导入新员工",
     "bulkUpdate": "批量更新",
-    "bulkUpdateTitle": "从 CSV 文件批量更新现有员工",
+    "bulkUpdateTitle": "从 Excel/CSV 文件批量更新现有员工",
     "bulkSalary": "批量更新薪资",
     "bulkSalaryTitle": "从 CSV 文件批量更新薪资",
     "addEmployee": "添加员工",

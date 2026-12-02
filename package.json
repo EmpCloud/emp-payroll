@@ -13,6 +13,12 @@
     "packages/client",
     "packages/shared"
   ],
+  "pnpm": {
+    "overrides": {
+      "@fast-csv/format@4.3.5>@types/node": "25.5.0",
+      "@fast-csv/parse@4.3.6>@types/node": "25.5.0"
+    }
+  },
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "npm run dev --workspace=packages/server",

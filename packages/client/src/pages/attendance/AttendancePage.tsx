@@ -8,7 +8,8 @@ import { StatCard } from "@/components/ui/StatCard";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { useEmployees } from "@/api/hooks";
-import { apiGet, apiPost } from "@/api/client";
+import { apiPost } from "@/api/client";
+import { AttendanceOverrideModal, loadMonthlyAttendance } from "./AttendanceOverrideModal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Upload,
@@ -73,6 +74,7 @@ export function AttendancePage() {
   // a fresh "what happens to this set of records" working-days default.
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [markSingleOpen, setMarkSingleOpen] = useState(false);
+  const [overrideOpen, setOverrideOpen] = useState(false);
   const [marking, setMarking] = useState(false);
 
   function shiftMonth(delta: number) {
@@ -90,32 +92,29 @@ export function AttendancePage() {
   }
 
   // Fetch attendance for all employees in bulk for the SELECTED period.
-  const { data: attendanceData, isLoading: attLoading } = useQuery({
-    queryKey: ["attendance-all", month, year, language],
-    queryFn: async () => {
-      const res = await apiGet<any>("/attendance/summary/bulk", { month, year });
-      const records = res.data?.data || [];
-      // Enrich with name + department + location from the employees list
-      // so the table + filter dropdowns can read everything off one row.
-      const empMap = new Map<number, any>(employees.map((e: any) => [e.id, e]));
-      return records.map((r: any) => {
-        const emp = empMap.get(r.empcloud_user_id);
-        return {
-          ...r,
-          employee_name: emp
-            ? `${emp.first_name} ${emp.last_name}`
-            : `${r.first_name || ""} ${r.last_name || ""}`.trim() ||
-              t("attendancePage.employeeFallback", { id: r.empcloud_user_id }),
-          department: emp?.department || null,
-          location: emp?.location || emp?.location_name || null,
-          emp_code: emp?.emp_code || r.emp_code || null,
-        };
-      });
-    },
-    enabled: employees.length > 0,
+  const {
+    data: attendanceData,
+    isLoading: attLoading,
+    isError: attendanceFailed,
+  } = useQuery({
+    queryKey: ["attendance-all", month, year],
+    queryFn: () => loadMonthlyAttendance(month, year),
   });
 
-  const attendance = attendanceData || [];
+  const attendance = useMemo(() => {
+    const empMap = new Map<number, any>(employees.map((e: any) => [Number(e.id), e]));
+    return (attendanceData?.data ?? []).map((r) => {
+      const emp = empMap.get(Number(r.empcloud_user_id));
+      return {
+        ...r,
+        employee_name:
+          [r.first_name, r.last_name].filter(Boolean).join(" ") ||
+          t("attendancePage.employeeFallback", { id: r.empcloud_user_id }),
+        department: emp?.department || null,
+        location: emp?.location || emp?.location_name || null,
+      };
+    });
+  }, [attendanceData, employees, t]);
 
   // Distinct departments + locations for filter dropdowns -- read off the
   // attendance rows since the dashboard only shows employees who have a
@@ -162,6 +161,7 @@ export function AttendancePage() {
       render: (row: any) => (
         <div>
           <p className="font-medium text-gray-900">{row.employee_name}</p>
+          {row.isPayrollOverride && <Badge>{t("attendancePage.override.source")}</Badge>}
           {(row.emp_code || row.department || row.location) && (
             <p className="text-xs text-gray-500">
               {[row.emp_code, row.department, row.location].filter(Boolean).join(" · ")}
@@ -223,7 +223,12 @@ export function AttendancePage() {
           period: formatPeriod(month, year, language),
         })}
         actions={
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
+            {attendanceData?.canUploadOverrides && (
+              <Button variant="outline" size="sm" onClick={() => setOverrideOpen(true)}>
+                <Upload className="h-4 w-4" /> {t("attendancePage.override.open")}
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => setMarkAllOpen(true)}>
               <PlusCircle className="h-4 w-4" /> {t("attendancePage.markAllPresent")}
             </Button>
@@ -347,6 +352,10 @@ export function AttendancePage() {
         <div className="flex h-32 items-center justify-center">
           <Loader2 className="text-brand-600 h-8 w-8 animate-spin" />
         </div>
+      ) : attendanceFailed ? (
+        <p role="alert" className="text-sm text-red-600">
+          {t("attendancePage.summaryError")}
+        </p>
       ) : (
         <DataTable columns={columns} data={filtered} />
       )}
@@ -372,6 +381,15 @@ export function AttendancePage() {
           onSuccess={() => qc.invalidateQueries({ queryKey: ["attendance-all"] })}
         />
       </Modal>
+
+      {overrideOpen && (
+        <AttendanceOverrideModal
+          month={month}
+          year={year}
+          period={formatPeriod(month, year, language)}
+          onClose={() => setOverrideOpen(false)}
+        />
+      )}
 
       {/* Mark Attendance Modal — record attendance for a single employee. */}
       <Modal

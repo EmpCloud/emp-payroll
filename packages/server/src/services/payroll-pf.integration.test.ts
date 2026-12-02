@@ -611,6 +611,148 @@ describe("Payroll computation with the real effective-dated PF engine", () => {
     },
   );
 
+  describe("wage-ceiling exclusions with a dated salary assignment", () => {
+    beforeEach(() => {
+      fixture.profiles[100].pf_details = {
+        isOptedOut: true,
+        exclusionReason: "wage_ceiling",
+        isEpsMember: false,
+        epsExclusionReason: "ineligible",
+      };
+      fixture.salaryStructures.push({ id: "structure-1", empcloud_org_id: 1 });
+      fixture.salaryHistory[100] = [
+        {
+          id: "september-salary",
+          empcloud_user_id: 100,
+          structure_id: "structure-1",
+          effective_from: "2026-04-01",
+          effective_to: "2026-09-30",
+          updated_at: "2026-04-01",
+          is_active: false,
+          components: JSON.stringify([
+            { code: "BASIC", type: "earning", monthlyAmount: 14500 },
+            { code: "DA", type: "earning", monthlyAmount: 600 },
+            { code: "RA", type: "earning", monthlyAmount: 500 },
+            { code: "HRA", type: "earning", monthlyAmount: 12000 },
+          ]),
+        },
+      ];
+      Object.assign(fixture.salaries[100], {
+        id: "october-salary",
+        empcloud_user_id: 100,
+        structure_id: "structure-1",
+        effective_from: "2026-10-01",
+        effective_to: null,
+        updated_at: "2026-10-01",
+        components: [{ code: "BASIC", type: "earning", monthlyAmount: 30000 }],
+        gross_salary: 360000,
+      });
+    });
+
+    it("uses September's contracted PF wages for eligibility and October's wages for contributions", async () => {
+      await service.computePayroll("run-1", "1");
+      const [slip] = payslips();
+      expect(JSON.parse(slip.pf_contribution)).toMatchObject({
+        employeeEPF: 3000,
+        employerEPF: 3000,
+        employerEPS: 0,
+        isCovered: true,
+        eligibilityReview: { date: "2026-09-17", monthlyWages: 15600, source: "salary_history" },
+      });
+    });
+
+    it.each(["missing", "conflicting", "different organization", "updated after the review"])(
+      "keeps the review when the dated salary evidence is %s",
+      async (problem) => {
+        const [september] = fixture.salaryHistory[100];
+        if (problem === "missing") fixture.salaryHistory[100] = [];
+        if (problem === "conflicting") {
+          fixture.salaryHistory[100].push({
+            ...september,
+            id: "another-september-salary",
+            components: [{ code: "BASIC", type: "earning", monthlyAmount: 35000 }],
+          });
+        }
+        if (problem === "different organization") fixture.salaryStructures[0].empcloud_org_id = 2;
+        if (problem === "updated after the review") september.updated_at = "2026-09-18";
+        await expect(service.computePayroll("run-1", "1")).rejects.toMatchObject({
+          code: "PF_REVIEW_REQUIRED",
+          message: expect.stringContaining("Review PF/EPS eligibility"),
+        });
+        expectNoWrites();
+      },
+    );
+
+    it("resolves an EPS-only exclusion when legacy salary periods overlap and the PF wages agree", async () => {
+      fixture.profiles[100].pf_details = { isEpsMember: false, epsExclusionReason: "wage_ceiling" };
+      fixture.salaryHistory[100].push({
+        ...fixture.salaryHistory[100][0],
+        id: "legacy-overlap",
+        effective_to: null,
+        components: [{ code: "BASIC", type: "earning", monthlyAmount: 15600 }],
+      });
+      await service.computePayroll("run-1", "1");
+      const [slip] = payslips();
+      expect(JSON.parse(slip.pf_contribution)).toMatchObject({
+        isEpsMember: true,
+        epsWages: 25000,
+        eligibilityReview: { date: "2026-09-17", monthlyWages: 15600, source: "salary_history" },
+      });
+    });
+
+    it("ignores a legacy open-ended salary already deactivated before the review date", async () => {
+      fixture.salaryHistory[100].push({
+        ...fixture.salaryHistory[100][0],
+        id: "deactivated-salary",
+        effective_from: "2026-01-01",
+        effective_to: null,
+        is_active: false,
+        updated_at: "2026-04-01",
+        components: [{ code: "BASIC", type: "earning", monthlyAmount: 32000 }],
+      });
+      await service.computePayroll("run-1", "1");
+      const [slip] = payslips();
+      expect(JSON.parse(slip.pf_contribution)).toMatchObject({
+        employeeEPF: 3000,
+        eligibilityReview: { date: "2026-09-17", monthlyWages: 15600, source: "salary_history" },
+      });
+    });
+
+    it("preserves manually recorded review wages when salary history differs", async () => {
+      fixture.profiles[100].pf_details.membershipWages = 32000;
+      await service.computePayroll("run-1", "1");
+      const [slip] = payslips();
+      expect(JSON.parse(slip.pf_contribution)).toMatchObject({
+        isCovered: false,
+        employeeEPF: 0,
+        employerEPF: 0,
+      });
+      expect(JSON.parse(slip.pf_contribution)).not.toHaveProperty("eligibilityReview");
+    });
+
+    it("uses the entry date when the employee joined after the ceiling change", async () => {
+      fixture.employees[0].date_of_joining = "2026-10-01";
+      await service.computePayroll("run-1", "1");
+      const [slip] = payslips();
+      expect(JSON.parse(slip.pf_contribution)).toMatchObject({
+        isCovered: false,
+        employeeEPF: 0,
+        eligibilityReview: { date: "2026-10-01", monthlyWages: 30000, source: "salary_history" },
+      });
+    });
+
+    it("keeps the wage-ceiling review when the documented wages contradict the exclusion", async () => {
+      fixture.salaryHistory[100][0].components = [
+        { code: "BASIC", type: "earning", monthlyAmount: 14500 },
+      ];
+      await expect(service.computePayroll("run-1", "1")).rejects.toMatchObject({
+        code: "PF_REVIEW_REQUIRED",
+        message: expect.stringContaining("at or below the former 15,000 ceiling"),
+      });
+      expectNoWrites();
+    });
+  });
+
   it("keeps ineligible EPS membership out of pension contributions", async () => {
     fixture.profiles[100].pf_details = {
       isEnrolled: true,
@@ -720,9 +862,16 @@ describe("Payroll computation with the real effective-dated PF engine", () => {
       },
     ];
     fixture.reimbursements[100] = [{ id: "reimb-1", status: "approved", amount: 250 }];
+    Object.assign(fixture.employees[1], {
+      first_name: "Anita",
+      last_name: "Sharma",
+      emp_code: "EMP034",
+    });
     fixture.profiles[101].pf_details = { isOptedOut: true };
     await expect(service.computePayroll("run-1", "1")).rejects.toMatchObject({
       code: "PF_REVIEW_REQUIRED",
+      message: expect.stringMatching(/Anita Sharma \(EMP034\).*Review PF exclusion.*Statutory/),
+      details: { employeeId: ["101"] },
     });
     expect(fixture.db.findMany).toHaveBeenCalledWith(
       "loans",
@@ -736,6 +885,121 @@ describe("Payroll computation with the real effective-dated PF engine", () => {
     setup({ month: 9 });
     fixture.attendance[100] = [];
     fixture.summaries[100] = { present_days: 28, absent_days: 2, unpaid_leave: 0 };
+    await expect(service.computePayroll("run-1", "1")).rejects.toMatchObject({
+      code: "PF_DATED_ATTENDANCE_REQUIRED",
+    });
+    expectNoWrites();
+  });
+
+  it("uses only this employee's override for the run's organization and period", async () => {
+    setup({ employeeCount: 2 });
+    const row = {
+      org_id: 1,
+      empcloud_user_id: 100,
+      month: 10,
+      year: 2026,
+      total_days: 20,
+      present_days: 16,
+      lop_days: 2.5,
+    };
+    fixture.attendanceOverrides.push(
+      row,
+      { ...row, month: 11, lop_days: 5 },
+      { ...row, org_id: 2, lop_days: 0 },
+      { ...row, year: 2025, lop_days: 20 },
+    );
+    await service.computePayroll("run-1", "1");
+    const [uploaded, regular] = payslips();
+    expect(uploaded).toMatchObject({
+      total_days: 20,
+      paid_days: 17.5,
+      lop_days: 2.5,
+      gross_earnings: 43751, // Each prorated earning is rounded separately.
+    });
+    expect(regular).toMatchObject({
+      total_days: 31,
+      paid_days: 31,
+      lop_days: 0,
+      gross_earnings: 50000,
+    });
+    expect(fixture.externalWrites).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 20])("honours an explicit %i LOP even without daily records", async (lop) => {
+    fixture.attendance[100] = [];
+    fixture.summaries[100] = { present_days: 8, absent_days: 12 };
+    fixture.attendanceOverrides.push({
+      org_id: 1,
+      empcloud_user_id: 100,
+      month: 10,
+      year: 2026,
+      total_days: 20,
+      present_days: 20 - lop,
+      lop_days: lop,
+    });
+    await service.computePayroll("run-1", "1");
+    const [slip] = payslips();
+    expect(slip).toMatchObject({
+      total_days: 20,
+      paid_days: 20 - lop,
+      lop_days: lop,
+      gross_earnings: lop ? 0 : 50000,
+      net_pay: lop ? 0 : 47000,
+    });
+    expect(JSON.parse(slip.pf_contribution).ncpDays).toBe(lop);
+    expect(fixture.externalWrites).not.toHaveBeenCalled();
+  });
+
+  it("keeps the employment start date when an override has zero LOP", async () => {
+    setup({ month: 11 });
+    fixture.employees[0].date_of_joining = "2026-11-16";
+    fixture.attendanceOverrides.push({
+      org_id: 1,
+      empcloud_user_id: 100,
+      month: 11,
+      year: 2026,
+      total_days: 22,
+      present_days: 11,
+      lop_days: 0,
+    });
+    await service.computePayroll("run-1", "1");
+    expect(payslips()[0]).toMatchObject({
+      total_days: 22,
+      paid_days: 11,
+      lop_days: 0,
+      gross_earnings: 25000,
+    });
+  });
+
+  it("uses documented working dates when a September override agrees with the schedule", async () => {
+    setup({ month: 9 });
+    fixture.attendance[100][0].status = "absent";
+    fixture.attendanceOverrides.push({
+      org_id: 1,
+      empcloud_user_id: 100,
+      month: 9,
+      year: 2026,
+      total_days: 22,
+      present_days: 21,
+      lop_days: 1,
+    });
+    await service.computePayroll("run-1", "1");
+    const [slip] = payslips();
+    expect(slip).toMatchObject({ total_days: 22, paid_days: 21, lop_days: 1 });
+    expect(JSON.parse(slip.pf_contribution)).toMatchObject({ ncpDays: 1 });
+  });
+
+  it("requires dated PF evidence when September daily records disagree with the override", async () => {
+    setup({ month: 9 });
+    fixture.attendanceOverrides.push({
+      org_id: 1,
+      empcloud_user_id: 100,
+      month: 9,
+      year: 2026,
+      total_days: 22,
+      present_days: 21,
+      lop_days: 1,
+    });
     await expect(service.computePayroll("run-1", "1")).rejects.toMatchObject({
       code: "PF_DATED_ATTENDANCE_REQUIRED",
     });

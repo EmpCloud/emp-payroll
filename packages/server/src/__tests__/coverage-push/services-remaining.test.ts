@@ -140,21 +140,96 @@ describe("AttendanceService", () => {
     expect(r.data).toHaveLength(1);
   });
 
-  it("bulkSummary returns empty when no profiles", async () => {
-    mockDb.findMany.mockResolvedValueOnce({ data: [], total: 0 });
-    const r = await svc.bulkSummary("1", 3, 2026);
-    expect(r.data).toEqual([]);
+  function mockBulkAttendanceCloud(tables: Record<string, object[]>) {
+    const query = (table: string) =>
+      Object.assign(Promise.resolve(tables[table] ?? []), {
+        where: vi.fn().mockReturnThis(),
+        whereNot: vi.fn().mockReturnThis(),
+        whereBetween: vi.fn().mockReturnThis(),
+        join: vi.fn().mockReturnThis(),
+        select: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+      });
+    mockedGetEmpCloudDB.mockReturnValue(Object.assign(query, { raw: vi.fn() }) as any);
+  }
+
+  it("bulkSummary returns an empty list for an empty employee roster", async () => {
+    mockBulkAttendanceCloud({});
+    expect(await svc.bulkSummary("1", 3, 2026)).toMatchObject({ data: [], total: 0 });
   });
 
-  it("bulkSummary with profiles fetches summaries", async () => {
-    mockDb.findMany
-      .mockResolvedValueOnce({
-        data: [{ empcloud_user_id: 101 }, { empcloud_user_id: 102 }],
-        total: 2,
-      })
-      .mockResolvedValueOnce({ data: [{ id: "a1" }], total: 1 });
-    await svc.bulkSummary("1", 3, 2026);
-    expect(mockDb.findMany).toHaveBeenCalledTimes(2);
+  it("bulkSummary prefills the whole roster and overlays only the uploaded counts", async () => {
+    const roster = [
+      { empcloud_user_id: 101, emp_code: "E101", first_name: "Ava", last_name: "Shah" },
+      { empcloud_user_id: 102, emp_code: "E102", first_name: "Jai", last_name: "Das" },
+      { empcloud_user_id: 103, emp_code: "E103", first_name: "Uma", last_name: "Roy" },
+    ];
+    mockBulkAttendanceCloud({
+      users: roster,
+      "attendance_records as ar": [
+        {
+          empcloud_user_id: 101,
+          total_days: 22,
+          present_days: 15,
+          absent_days: 4,
+          half_days: 1,
+          overtime_hours: 3,
+        },
+        {
+          empcloud_user_id: 102,
+          total_days: 22,
+          present_days: 20,
+          absent_days: 2,
+          half_days: 0,
+          overtime_hours: 1,
+        },
+      ],
+      "leave_applications as la": [{ user_id: 101, days_count: 2, is_paid: 0 }],
+    });
+    const payrollTables: Record<string, object[]> = {
+      attendance_summaries: [{ empcloud_user_id: 101, lop_days: 4, holidays: 1 }],
+      payroll_attendance_overrides: [
+        {
+          empcloud_user_id: 101,
+          total_days: 21,
+          present_days: "18.5",
+          absent_days: "1.5",
+          lop_days: "0",
+        },
+      ],
+    };
+    mockDb.findMany.mockImplementation(async (table: string) => ({ data: payrollTables[table] }));
+    const result = await svc.bulkSummary("1", 3, 2026);
+    expect(result.total).toBe(3);
+    expect(result.data).toMatchObject([
+      {
+        ...roster[0],
+        total_days: 21,
+        present_days: 18.5,
+        absent_days: 1.5,
+        lop_days: 0,
+        isPayrollOverride: true,
+        half_days: 1,
+        unpaid_leave: 2,
+        holidays: 1,
+        overtime_hours: 3,
+      },
+      { ...roster[1], total_days: 22, present_days: 20, absent_days: 2, overtime_hours: 1 },
+      {
+        ...roster[2],
+        total_days: 22,
+        present_days: 0,
+        absent_days: 0,
+        lop_days: 0,
+        overtime_hours: 0,
+      },
+    ]);
+    expect(mockDb.findMany).toHaveBeenCalledWith(
+      "payroll_attendance_overrides",
+      expect.objectContaining({
+        filters: { org_id: 1, month: 3, year: 2026, empcloud_user_id: [101, 102, 103] },
+      }),
+    );
   });
 
   it("importRecords creates new records", async () => {

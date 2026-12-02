@@ -29,7 +29,7 @@
     "import": "आयात",
     "importTitle": "CSV फ़ाइल से नए कर्मचारी आयात करें",
     "bulkUpdate": "सामूहिक अपडेट",
-    "bulkUpdateTitle": "CSV फ़ाइल से मौजूदा कर्मचारियों को अपडेट करें",
+    "bulkUpdateTitle": "Excel/CSV फ़ाइल से मौजूदा कर्मचारियों को अपडेट करें",
     "bulkSalary": "सामूहिक वेतन",
     "bulkSalaryTitle": "CSV फ़ाइल से वेतन अपडेट करें",
     "addEmployee": "कर्मचारी जोड़ें",

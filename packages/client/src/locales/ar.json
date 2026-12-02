@@ -29,7 +29,7 @@
     "import": "استيراد",
     "importTitle": "استيراد موظفين جدد من ملف CSV",
     "bulkUpdate": "تحديث جماعي",
-    "bulkUpdateTitle": "تحديث الموظفين الحاليين من ملف CSV",
+    "bulkUpdateTitle": "تحديث الموظفين الحاليين من ملف Excel/CSV",
     "bulkSalary": "رواتب جماعية",
     "bulkSalaryTitle": "تحديث الرواتب من ملف CSV",
     "addEmployee": "إضافة موظف",
