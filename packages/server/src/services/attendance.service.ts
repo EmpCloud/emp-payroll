@@ -1,6 +1,7 @@
 import { getDB } from "../db/adapters";
 import { getEmpCloudDB } from "../db/empcloud";
 import { AppError } from "../api/middleware/error.middleware";
+import { getPayrollAttendanceRoster } from "./payroll-attendance-overrides.service";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -43,6 +44,26 @@ function monthEndIso(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 }
 
+interface PayrollAttendanceCounts {
+  empcloud_user_id: number;
+  total_days: number | string;
+  present_days: number | string;
+  absent_days: number | string;
+  lop_days: number | string;
+}
+
+function withPayrollOverride<T>(summary: T, override?: PayrollAttendanceCounts | null) {
+  if (!override) return summary;
+  return {
+    ...summary,
+    total_days: Number(override.total_days),
+    present_days: Number(override.present_days),
+    absent_days: Number(override.absent_days),
+    lop_days: Number(override.lop_days),
+    isPayrollOverride: true,
+  };
+}
+
 export class AttendanceService {
   private db = getDB();
 
@@ -50,7 +71,7 @@ export class AttendanceService {
    * Get attendance summary for a single employee from EmpCloud's attendance_records.
    * Falls back to local attendance_summaries if EmpCloud has no data.
    */
-  async getSummary(employeeId: string, month?: number, year?: number) {
+  async getSummary(employeeId: string, month?: number, year?: number, orgId?: number) {
     if (month && year) {
       // #397 — Fetch both sources in parallel, then merge. The cloud result
       // carries per-day aggregates (present / absent / leave / overtime
@@ -61,7 +82,7 @@ export class AttendanceService {
       // this method short-circuited on `cloud` and never consulted the
       // local row -- so manually-entered LOP and overtime values silently
       // disappeared the moment any present/absent row landed in EmpCloud.
-      const [cloud, local] = await Promise.all([
+      const [cloud, local, override] = await Promise.all([
         this.getFromEmpCloud(Number(employeeId), month, year),
         this.db
           .findOne<any>("attendance_summaries", {
@@ -70,26 +91,34 @@ export class AttendanceService {
             year,
           })
           .catch(() => null),
+        orgId == null ? null : this.findPayrollOverride(orgId, employeeId, month, year),
       ]);
 
-      if (!cloud && !local) {
+      if (!cloud && !local && !override) {
         throw new AppError(404, "NOT_FOUND", "Attendance summary not found");
       }
-      if (!cloud) return local;
-      if (!local) return cloud;
+      if (!local || !cloud) {
+        return withPayrollOverride(
+          local || cloud || { empcloud_user_id: Number(employeeId), month, year },
+          override,
+        );
+      }
 
       // Both sides exist — merge, preferring local for the HR-manual fields.
       const localLop = Number(local.lop_days) || 0;
       const localOt = Number(local.overtime_hours) || 0;
-      return {
-        ...cloud,
-        lop_days: localLop > 0 ? localLop : Number(cloud.lop_days) || 0,
-        overtime_hours: localOt > 0 ? localOt : Number(cloud.overtime_hours) || 0,
-        overtime_rate: Number(local.overtime_rate) || Number(cloud.overtime_rate) || 0,
-        overtime_amount: Number(local.overtime_amount) || Number(cloud.overtime_amount) || 0,
-        holidays: Number(local.holidays) || Number(cloud.holidays) || 0,
-        weekoffs: Number(local.weekoffs) || Number(cloud.weekoffs) || 0,
-      };
+      return withPayrollOverride(
+        {
+          ...cloud,
+          lop_days: localLop > 0 ? localLop : Number(cloud.lop_days) || 0,
+          overtime_hours: localOt > 0 ? localOt : Number(cloud.overtime_hours) || 0,
+          overtime_rate: Number(local.overtime_rate) || Number(cloud.overtime_rate) || 0,
+          overtime_amount: Number(local.overtime_amount) || Number(cloud.overtime_amount) || 0,
+          holidays: Number(local.holidays) || Number(cloud.holidays) || 0,
+          weekoffs: Number(local.weekoffs) || Number(cloud.weekoffs) || 0,
+        },
+        override,
+      );
     }
 
     return this.db.findMany<any>("attendance_summaries", {
@@ -109,28 +138,12 @@ export class AttendanceService {
     const endDate = monthEndIso(year, month);
     const totalWorkingDays = this.getWorkingDaysInMonth(month, year);
 
-    // Get attendance summary from EmpCloud
+    const allUsers = await getPayrollAttendanceRoster(orgIdNum, month, year);
     const records = await empcloudDb("attendance_records as ar")
-      .join("users as u", function () {
-        this.on("ar.user_id", "u.id").andOn("ar.organization_id", "u.organization_id");
-      })
-      .leftJoin("organization_departments as dept", "u.department_id", "dept.id")
       .where("ar.organization_id", orgIdNum)
-      // Include employees who worked at any point during this period — even if
-      // emp-exit has since flipped them inactive — so the closing-month
-      // attendance + final payroll for an exited employee still resolves.
-      .where(function (this: any) {
-        this.where("u.status", 1).orWhere(function (this: any) {
-          this.whereNotNull("u.date_of_exit").andWhere("u.date_of_exit", ">=", startDate);
-        });
-      })
-      .whereNot("u.role", "super_admin")
       .whereBetween("ar.date", [startDate, endDate])
       .select(
         "ar.user_id as empcloud_user_id",
-        "u.first_name",
-        "u.last_name",
-        "u.emp_code",
         empcloudDb.raw("? as month", [month]),
         empcloudDb.raw("? as year", [year]),
         empcloudDb.raw("? as total_days", [totalWorkingDays]),
@@ -142,84 +155,18 @@ export class AttendanceService {
         empcloudDb.raw("SUM(CASE WHEN ar.status = 'on_leave' THEN 1 ELSE 0 END) as leave_days"),
         empcloudDb.raw("ROUND(SUM(COALESCE(ar.overtime_minutes, 0)) / 60, 1) as overtime_hours"),
       )
-      .groupBy("ar.user_id", "u.first_name", "u.last_name", "u.emp_code");
-
-    if (records.length === 0) {
-      // No attendance records in EmpCloud for this month. #308 — but the
-      // local `attendance_summaries` table may have rows from "Mark All
-      // Present" writes; surface those before falling back to all-zero.
-      const users = await empcloudDb("users")
-        .where("organization_id", orgIdNum)
-        .where(function (this: any) {
-          this.where("status", 1).orWhere(function (this: any) {
-            this.whereNotNull("date_of_exit").andWhere("date_of_exit", ">=", startDate);
-          });
-        })
-        .whereNot("role", "super_admin")
-        .select("id as empcloud_user_id", "first_name", "last_name", "emp_code");
-
-      const localOverrides = await this.db.findMany<any>("attendance_summaries", {
-        filters: { month, year },
-        limit: 10000,
-      });
-      const localMap: Record<number, any> = {};
-      for (const r of localOverrides.data) {
-        if (r.empcloud_user_id != null) localMap[Number(r.empcloud_user_id)] = r;
-      }
-
-      const data = users.map((u: any) => {
-        const local = localMap[u.empcloud_user_id];
-        if (local) {
-          return {
-            ...u,
-            month,
-            year,
-            total_days: Number(local.total_days) || totalWorkingDays,
-            present_days: Number(local.present_days) || 0,
-            half_days: Number(local.half_days) || 0,
-            absent_days: Number(local.absent_days) || 0,
-            leave_days: Number(local.paid_leave || 0) + Number(local.unpaid_leave || 0),
-            overtime_hours: Number(local.overtime_hours) || 0,
-            paid_leave: Number(local.paid_leave) || 0,
-            unpaid_leave: Number(local.unpaid_leave) || 0,
-            lop_days: Number(local.lop_days) || 0,
-            holidays: Number(local.holidays) || 0,
-            weekoffs: Number(local.weekoffs) || 0,
-            overtime_rate: Number(local.overtime_rate) || 0,
-            overtime_amount: Number(local.overtime_amount) || 0,
-          };
-        }
-        return {
-          ...u,
-          month,
-          year,
-          total_days: totalWorkingDays,
-          present_days: 0,
-          half_days: 0,
-          absent_days: 0,
-          leave_days: 0,
-          overtime_hours: 0,
-          paid_leave: 0,
-          unpaid_leave: 0,
-          lop_days: 0,
-          holidays: 0,
-          weekoffs: 0,
-          overtime_rate: 0,
-          overtime_amount: 0,
-        };
-      });
-
-      return { data, total: data.length, page: 1, limit: 1000, totalPages: 1 };
-    }
+      .groupBy("ar.user_id");
 
     // Get approved leaves from EmpCloud for the same period
-    const leaves = await empcloudDb("leave_applications as la")
-      .join("leave_types as lt", "la.leave_type_id", "lt.id")
-      .where("la.organization_id", orgIdNum)
-      .where("la.status", "approved")
-      .where("la.start_date", "<=", endDate)
-      .where("la.end_date", ">=", startDate)
-      .select("la.user_id", "la.days_count", "lt.is_paid");
+    const leaves = records.length
+      ? await empcloudDb("leave_applications as la")
+          .join("leave_types as lt", "la.leave_type_id", "lt.id")
+          .where("la.organization_id", orgIdNum)
+          .where("la.status", "approved")
+          .where("la.start_date", "<=", endDate)
+          .where("la.end_date", ">=", startDate)
+          .select("la.user_id", "la.days_count", "lt.is_paid")
+      : [];
 
     // Build a leave map: userId -> { paid, unpaid }
     const leaveMap: Record<number, { paid: number; unpaid: number }> = {};
@@ -232,23 +179,6 @@ export class AttendanceService {
       }
     }
 
-    // #109 — The query above INNER JOINs attendance_records and users, so
-    // only employees who have at least one attendance row for this month
-    // appear. Meanwhile the Mark Attendance popup pulls employees from
-    // /employees (every active payroll user), and the dashboard was
-    // comparing the two. The result: popup shows 10 employees, dashboard
-    // shows 3 (the ones who already have records). Merge a full-user row
-    // set into the output so both lists match.
-    const allUsers = await empcloudDb("users")
-      .where("organization_id", orgIdNum)
-      .where(function (this: any) {
-        this.where("status", 1).orWhere(function (this: any) {
-          this.whereNotNull("date_of_exit").andWhere("date_of_exit", ">=", startDate);
-        });
-      })
-      .whereNot("role", "super_admin")
-      .select("id as empcloud_user_id", "first_name", "last_name", "emp_code");
-
     const recordMap: Record<number, any> = {};
     for (const r of records) recordMap[r.empcloud_user_id] = r;
 
@@ -258,16 +188,26 @@ export class AttendanceService {
     // toast followed by an unchanged dashboard. Pull the local override
     // rows for this period and use them as a fallback for users who
     // have no EmpCloud rows yet.
-    const localOverrides = await this.db.findMany<any>("attendance_summaries", {
-      filters: { month, year },
-      limit: 10000,
-    });
+    const employeeIds = allUsers.map((u) => u.empcloud_user_id);
+    const [localOverrides, payrollOverrides] = await Promise.all([
+      this.db.findMany<any>("attendance_summaries", {
+        filters: { month, year, empcloud_user_id: employeeIds },
+        limit: allUsers.length || 1,
+      }),
+      this.db.findMany<PayrollAttendanceCounts>("payroll_attendance_overrides", {
+        filters: { org_id: orgIdNum, month, year, empcloud_user_id: employeeIds },
+        limit: allUsers.length || 1,
+      }),
+    ]);
+    const overrideByUser = new Map(
+      payrollOverrides.data.map((row) => [Number(row.empcloud_user_id), row]),
+    );
     const localMap: Record<number, any> = {};
     for (const r of localOverrides.data) {
       if (r.empcloud_user_id != null) localMap[Number(r.empcloud_user_id)] = r;
     }
 
-    const enriched = allUsers.map((u: any) => {
+    const enriched = allUsers.map((u) => {
       const r = recordMap[u.empcloud_user_id];
       const userLeave = leaveMap[u.empcloud_user_id] || { paid: 0, unpaid: 0 };
       if (r) {
@@ -284,6 +224,7 @@ export class AttendanceService {
         const localLop = local ? Number(local.lop_days) : 0;
         const localOt = local ? Number(local.overtime_hours) : 0;
         return {
+          ...u,
           ...r,
           paid_leave: userLeave.paid,
           unpaid_leave: userLeave.unpaid,
@@ -348,7 +289,10 @@ export class AttendanceService {
       };
     });
 
-    return { data: enriched, total: enriched.length, page: 1, limit: 1000, totalPages: 1 };
+    const data = enriched.map((row) =>
+      withPayrollOverride(row, overrideByUser.get(Number(row.empcloud_user_id))),
+    );
+    return { data, total: data.length, page: 1, limit: data.length, totalPages: 1 };
   }
 
   /**
@@ -637,7 +581,19 @@ export class AttendanceService {
     };
   }
 
-  async getLopDays(employeeId: string, month: number, year: number) {
+  private findPayrollOverride(orgId: number, employeeId: string, month: number, year: number) {
+    return this.db.findOne<PayrollAttendanceCounts>("payroll_attendance_overrides", {
+      org_id: orgId,
+      empcloud_user_id: Number(employeeId),
+      month,
+      year,
+    });
+  }
+
+  async getLopDays(employeeId: string, month: number, year: number, orgId?: number) {
+    const override =
+      orgId == null ? null : await this.findPayrollOverride(orgId, employeeId, month, year);
+    if (override) return { lopDays: Number(override.lop_days) };
     // Try EmpCloud first
     const cloud = await this.getFromEmpCloud(Number(employeeId), month, year);
     if (cloud) return { lopDays: cloud.lop_days || 0 };

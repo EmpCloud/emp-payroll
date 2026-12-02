@@ -29,7 +29,7 @@
     "import": "インポート",
     "importTitle": "CSVファイルから新しい従業員をインポート",
     "bulkUpdate": "一括更新",
-    "bulkUpdateTitle": "CSVファイルから既存の従業員を一括更新",
+    "bulkUpdateTitle": "Excel/CSVファイルから既存の従業員を一括更新",
     "bulkSalary": "給与一括更新",
     "bulkSalaryTitle": "CSVファイルから給与を一括更新",
     "addEmployee": "従業員を追加",

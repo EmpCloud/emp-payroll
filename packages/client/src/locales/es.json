@@ -29,7 +29,7 @@
     "import": "Importar",
     "importTitle": "Importar nuevos empleados desde un archivo CSV",
     "bulkUpdate": "Actualización masiva",
-    "bulkUpdateTitle": "Actualizar empleados existentes desde un archivo CSV",
+    "bulkUpdateTitle": "Actualizar empleados existentes desde un archivo Excel/CSV",
     "bulkSalary": "Salarios en bloque",
     "bulkSalaryTitle": "Actualizar salarios desde un archivo CSV",
     "addEmployee": "Añadir empleado",

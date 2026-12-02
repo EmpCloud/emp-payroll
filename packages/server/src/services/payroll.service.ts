@@ -14,12 +14,15 @@ import {
   resolveSalaryComponents,
   resolveCtcInclusiveComponents,
   ESI_WAGE_CEILING,
+  PF_WAGE_CEILING_EFFECTIVE_DATE,
 } from "@emp-payroll/shared";
 import {
   computePayrollPF,
   monthlyPFWages,
+  reviewWagesFromSalary,
   isEmployeePFCode,
   isVPFCode,
+  crossesPFEffectiveDate,
 } from "./compliance/payroll-pf";
 import {
   findUsersByOrgId,
@@ -407,6 +410,7 @@ async function resolveCalendarLop(
   todayIso: string,
   optionalHolidaySet: Set<string> = new Set<string>(),
   lopByDate?: Map<string, number>,
+  overrideDates?: { working: Set<string>; documentedLop: number },
 ): Promise<number> {
   // Per-day attendance status.
   const attRows = (await empcloudDb("attendance_records")
@@ -492,7 +496,7 @@ async function resolveCalendarLop(
     const previousLop = lop;
     // Future / today: dates only increase, so once we reach today we're done —
     // the rest of the month is assumed worked and never charged.
-    if (cur >= todayIso) break;
+    if (cur >= todayIso && !overrideDates) break;
     // Holiday → paid, not a working day. Two flavours:
     //   1. MANDATORY (holidaySet)  → office closed, always paid, skip entirely.
     //   2. OPTIONAL (optionalHolidaySet) → office stays open; treatment depends
@@ -536,7 +540,9 @@ async function resolveCalendarLop(
       //                            honour it. Default rest days remain
       //                            paid as before.
       if (!isRest || status === "absent") {
+        if (status !== "weekoff" && status !== "holiday") overrideDates?.working.add(cur);
         if (
+          cur >= todayIso ||
           status === "present" ||
           status === "checked_in" ||
           status === "weekoff_overtime" ||
@@ -565,7 +571,11 @@ async function resolveCalendarLop(
         }
       }
     }
-    if (lop > previousLop) lopByDate?.set(cur, lop - previousLop);
+    if (lop > previousLop) {
+      lopByDate?.set(cur, lop - previousLop);
+      if (overrideDates && (statusByDate[cur] || leaveByDate[cur]))
+        overrideDates.documentedLop += lop - previousLop;
+    }
     const d = new Date(cur + "T00:00:00Z");
     d.setUTCDate(d.getUTCDate() + 1);
     cur = d.toISOString().split("T")[0];
@@ -575,6 +585,64 @@ async function resolveCalendarLop(
 
 export class PayrollService {
   private db = getDB();
+
+  private async findPFReviewWages(
+    employeeId: number,
+    orgId: number,
+    reviewDate: string,
+    employerPfInCtc: boolean,
+  ) {
+    type SalarySnapshot = {
+      structure_id: string;
+      effective_from: string | Date;
+      effective_to?: string | Date | null;
+      is_active: boolean | number;
+      updated_at: string | Date;
+      components: unknown;
+    };
+    const candidates: SalarySnapshot[] = [];
+    let page = 1;
+    let pages: number;
+    do {
+      const history = await this.db.findMany<SalarySnapshot>("employee_salaries", {
+        filters: { empcloud_user_id: employeeId },
+        sort: { field: "id", order: "asc" },
+        page,
+        limit: 100,
+      });
+      for (const row of history.data) {
+        const from = toDateIso(row.effective_from);
+        const to = toDateIso(row.effective_to);
+        if (from && from <= reviewDate && (!to || to >= reviewDate)) candidates.push(row);
+      }
+      pages = history.totalPages;
+      page++;
+    } while (page <= pages);
+    if (!candidates.length) return null;
+
+    // Salary rows have no organization key. Verify ownership through their structures.
+    const ids = [...new Set(candidates.map((row) => row.structure_id))];
+    const structures = await this.db.findMany<{ id: string }>("salary_structures", {
+      filters: { empcloud_org_id: orgId, id: ids },
+      limit: ids.length,
+    });
+    const owned = new Set(structures.data.map((row) => row.id));
+    let wages: number | null = null;
+    for (const row of candidates.filter((row) => owned.has(row.structure_id))) {
+      const lastUpdate = toDateIso(row.updated_at);
+      // Older revisions stamped deactivation without setting effective_to. A row
+      // already inactive before the review cannot supply wages for that date.
+      const deactivated = row.is_active === false || row.is_active === 0;
+      if (!row.effective_to && deactivated && lastUpdate && lastUpdate < reviewDate) continue;
+      // Structure edits can rewrite a salary's stored breakup in place.
+      if (!lastUpdate || lastUpdate > reviewDate) return null;
+      const amount = reviewWagesFromSalary(row.components, employerPfInCtc);
+      // Older revisions sometimes have overlapping open-ended intervals.
+      if (amount == null || (wages != null && amount !== wages)) return null;
+      wages = amount;
+    }
+    return wages;
+  }
 
   async listRuns(orgId: string) {
     // Sort by payroll period (year, month) rather than `created_at` so the
@@ -708,7 +776,6 @@ export class PayrollService {
     // dropped from the run entirely (no final-month payslip).
     const monthStartIso = `${run.year}-${String(run.month).padStart(2, "0")}-01`;
     const ecEmployees = await findUsersByOrgId(Number(orgId), {
-      limit: 1000,
       periodStart: monthStartIso,
     });
 
@@ -844,6 +911,21 @@ export class PayrollService {
     // integration is disabled / unreachable.
     const userIds = ecEmployees.map((e: any) => Number(e.id)).filter((n: number) => n > 0);
     const exitByUserId = await findEffectiveExitsForUsers(userIds);
+    const overrideRows = await this.db.findMany<{
+      empcloud_user_id: number;
+      total_days: number;
+      present_days: number;
+      lop_days: number;
+    }>("payroll_attendance_overrides", {
+      filters: {
+        org_id: Number(orgId),
+        month: run.month,
+        year: run.year,
+        empcloud_user_id: userIds,
+      },
+      limit: Math.max(1, userIds.length),
+    });
+    const overrides = new Map(overrideRows.data.map((row) => [Number(row.empcloud_user_id), row]));
 
     for (const ecEmp of ecEmployees) {
       // Reset per-employee employer contributions each iteration
@@ -862,10 +944,15 @@ export class PayrollService {
       // Friendly identifier for the skipped[] / missingPan[] banners — HR
       // reads names, not numeric IDs. Falls back to the emp code, then the
       // bare "#id", when the EmpCloud name fields are blank.
-      const ecName =
-        `${ecAny.first_name || ""} ${ecAny.last_name || ""}`.trim() ||
-        ecAny.emp_code ||
-        `#${ecEmp.id}`;
+      const fullName = [ecEmp.first_name?.trim(), ecEmp.last_name?.trim()]
+        .filter(Boolean)
+        .join(" ");
+      const employeeCode = ecEmp.emp_code?.trim();
+      const ecName = fullName || employeeCode || `#${ecEmp.id}`;
+      const pfEmployee = {
+        employeeId: String(ecEmp.id),
+        employeeLabel: fullName && employeeCode ? `${fullName} (${employeeCode})` : ecName,
+      };
       // Knex returns DATE columns as JS Date objects, not strings. We
       // need an ISO YYYY-MM-DD slice for lexicographic comparison
       // against monthStart / monthEnd. The previous `String(dateObj)`
@@ -939,182 +1026,64 @@ export class PayrollService {
         continue;
       }
 
-      // (daysInMonth + the holiday date-set `holidaySeen` are hoisted above
-      //  this loop and shared by every employee.)
-
-      // Resolve attendance for the period.
-      //
-      // Two data sources can carry the truth:
-      //   1. payroll DB → `attendance_summaries`   (populated by Mark All
-      //      Present / CSV import / manual entry on the Attendance page)
-      //   2. EmpCloud DB → `attendance_records` + `leave_applications`
-      //      (live punches and approved leaves from HRMS)
-      //
-      // Previously this code only read source #2, which is why clicking
-      // Mark All Present on the payroll Attendance page made the page show
-      // "22 days" but the payroll run still skipped every employee --
-      // computePayroll was looking at a different table in a different DB.
-      //
-      // Prefer the payroll-side summary when present (it's the explicit
-      // override -- HR clicked Mark All Present specifically because the
-      // EmpCloud data was incomplete). Fall back to the live EmpCloud
-      // counts otherwise so attendance flows through automatically for
-      // orgs that don't manually import.
-      // empcloudDb / monthStart / monthEnd are hoisted above the loop so the
-      // holiday and per-employee attendance lookups share the same instance.
-      const startDate = monthStart;
-      const endDate = monthEnd;
-
-      // Per-employee attendance lookup.
-      //
-      // Source-of-truth order (EmpCloud-first):
-      //   1. EmpCloud `attendance_records` + `leave_applications`
-      //   2. Local payroll DB `attendance_summaries` (cache / legacy
-      //      Mark All Present writes that haven't been replayed to
-      //      EmpCloud yet)
-      //
-      // Previously the order was inverted -- the local summary won
-      // whenever it existed, even if EmpCloud had fresher data. That
-      // meant marking attendance on the EmpCloud HRMS UI didn't show
-      // up in payroll until HR also re-clicked Mark All Present on
-      // the payroll side. The fix flips the preference so EmpCloud
-      // is the canonical source and the local summary is a fallback
-      // for periods where EmpCloud has no rows yet.
-      const [attRecord] = (await empcloudDb("attendance_records")
-        .where("user_id", ecEmp.id)
-        .where("organization_id", Number(orgId))
-        .whereBetween("date", [startDate, endDate])
-        .select(
-          // present-equivalent days (half_day / HPL count 0.5). Used ONLY by
-          // the NO_ATTENDANCE guard below to decide whether the employee has
-          // ANY attendance this month — the actual pay / LOP is computed
-          // per-day by resolveCalendarLop, not from these sums.
-          empcloudDb.raw(
-            "SUM(CASE WHEN status IN ('present','checked_in','weekoff_overtime','holiday_overtime') THEN 1 " +
-              "WHEN status IN ('half_day','half_present_half_leave') THEN 0.5 " +
-              "ELSE 0 END) as present_days",
-          ),
-          // `leave_days` = 'on_leave' rows (+0.5 for HPL); feeds the paid-leave
-          // signal the NO_ATTENDANCE guard also consults.
-          empcloudDb.raw(
-            "SUM(CASE WHEN status = 'on_leave' THEN 1 " +
-              "WHEN status = 'half_present_half_leave' THEN 0.5 " +
-              "ELSE 0 END) as leave_days",
-          ),
-          empcloudDb.raw("COUNT(*) as total_records"),
-        )) as any[];
-
-      const leaveResult = (await empcloudDb("leave_applications as la")
-        .join("leave_types as lt", "la.leave_type_id", "lt.id")
-        .where("la.user_id", ecEmp.id)
-        .where("la.organization_id", Number(orgId))
-        .where("la.status", "approved")
-        .where("la.start_date", "<=", endDate)
-        .where("la.end_date", ">=", startDate)
-        .select(
-          empcloudDb.raw(
-            "SUM(CASE WHEN lt.is_paid = 1 THEN la.days_count ELSE 0 END) as paid_leave",
-          ),
-          empcloudDb.raw(
-            "SUM(CASE WHEN lt.is_paid = 0 THEN la.days_count ELSE 0 END) as unpaid_leave",
-          ),
-        )
-        .first()) as any;
-
-      // BUG-001 / BUG-002 — Source-of-truth order:
-      //   1. EmpCloud `attendance_records` (canonical, what the
-      //      attendance UI shows; bi-direction sync writes here).
-      //   2. Local `attendance_summaries` cache (legacy fallback for
-      //      Mark All Present clicks done BEFORE the bi-direction sync
-      //      landed -- that data only lives locally).
-      //   3. presentDays = 0  -> the empty-structure / zero-earnings
-      //      guard further down will skip the employee with reason
-      //      NO_ATTENDANCE. We previously defaulted to workingDaysInMonth
-      //      ("fully present") when both sources were empty, which made
-      //      a legitimately-zero-attendance employee (Sachin in HR's
-      //      report: 21 working days, 0 present on the dashboard)
-      //      get paid for 21 days regardless. The dashboard read the
-      //      same EmpCloud table the engine did, so the only "data
-      //      anywhere" source it could have come from is the local
-      //      cache fallback -- and if that's also empty, the right
-      //      answer is "skip with NO_ATTENDANCE" so HR sees the
-      //      employee on the orange skipped banner and can mark them
-      //      via the Attendance Grid before approving.
-      let presentDays = Number(attRecord?.present_days || 0);
-      // BUG-Leave-LOP — Merge two leave sources:
-      //   (A) attendance_records.status = 'on_leave' (HR marked the cell
-      //       directly on the Attendance Grid, no backing application)
-      //   (B) approved leave_applications (employee-submitted or HR-applied
-      //       through the "Apply leave" flow, classified by leave_type.is_paid)
-      //
-      // Old behaviour read only source B, so any (A)-only days fell into
-      // LOP -- HR's manual grid mark was effectively ignored by payroll.
-      // New behaviour: take the bigger of the two paid views, and
-      // subtract explicit unpaid applications from the attendance count.
-      // The result:
-      //   - on_leave cell + no app          -> PAID (HR's grid intent wins)
-      //   - on_leave cell + paid app        -> PAID (same day, counted once)
-      //   - on_leave cell + unpaid app      -> UNPAID (explicit unpaid wins)
-      //   - no cell + paid app              -> PAID
-      //   - no cell + unpaid app            -> UNPAID
-      const attendanceLeaveDays = Number(attRecord?.leave_days || 0);
-      const leaveAppPaid = Number(leaveResult?.paid_leave || 0);
-      const leaveAppUnpaid = Number(leaveResult?.unpaid_leave || 0);
-      let paidLeaveDays = Math.max(Math.max(0, attendanceLeaveDays - leaveAppUnpaid), leaveAppPaid);
-      let unpaidLeaveDays = leaveAppUnpaid;
-      const empcloudHasAttendance = Number(attRecord?.total_records || 0) > 0;
-
-      // LOP when we fall back to the imported summary (no live EmpCloud
-      // attendance): the summary's own absent + unpaid-leave counts are the
-      // only unpaid days; present / paid-leave are paid. Stays 0 when there's
-      // no summary, so the NO_ATTENDANCE guard below skips the row.
-      let summaryLop = 0;
-      if (!empcloudHasAttendance) {
-        const importedSummary = await this.db.findOne<any>("attendance_summaries", {
-          empcloud_user_id: ecEmp.id,
-          month: run.month,
-          year: run.year,
-        });
-        if (importedSummary) {
-          // Local cache hit -- legacy Mark All Present row that pre-dates
-          // the bi-direction sync. Use it for THIS run AND project it
-          // onto EmpCloud so subsequent runs read from the canonical
-          // source.
-          presentDays =
-            Number(importedSummary.present_days || 0) +
-            Number(importedSummary.half_days || 0) * 0.5;
-          paidLeaveDays = Number(importedSummary.paid_leave || 0);
-          unpaidLeaveDays = Number(importedSummary.unpaid_leave || 0);
-          summaryLop =
-            Number(importedSummary.absent_days || 0) +
-            Number(importedSummary.unpaid_leave || 0) +
-            Number(importedSummary.half_days || 0) * 0.5;
-        }
-        // else: presentDays stays 0 (initialised above). The guard at the
-        // empty-structure / zero-earnings check below pushes the row to
-        // skipped[] with code NO_ATTENDANCE so HR sees it on the run-
-        // detail banner. No payslip is generated.
-      }
-
-      // === Payroll basis: full calendar month ===
-      // The denominator is EVERY day of the month. Weekends, shift week-offs,
-      // holidays and PAID leave are all paid; only genuine UNPAID working-day
-      // absences (LOP) reduce pay. "Working day" is resolved per-employee from
-      // the shift (same source as the Attendance Grid), holidays excluded, and
-      // future days of an in-progress month are never charged. This replaces
-      // the old working-days denominator + include_weekends auto-credit, which
-      // could mask real absences behind weekend padding (a present record on a
-      // holiday + auto-paid weekends hid one of an employee's two absences).
-      const totalDays = daysInMonth;
+      const override = overrides.get(Number(ecEmp.id));
       const activeStart = doj && doj > monthStart ? doj : monthStart;
       const activeEnd = doe && doe < monthEnd ? doe : monthEnd;
-      const activeDays = Math.max(
-        0,
-        Math.round((Date.parse(activeEnd) - Date.parse(activeStart)) / 86400000) + 1,
-      );
+      const activeCalendarDays =
+        Math.round((Date.parse(activeEnd) - Date.parse(activeStart)) / 86400000) + 1;
+      const totalDays = override ? Number(override.total_days) : daysInMonth;
+      // Express the existing join/exit proration on the uploaded working-day basis.
+      // Payslips store paid and unpaid day counts to one decimal place.
+      const activeDays = Math.round((activeCalendarDays / daysInMonth) * totalDays * 10) / 10;
       const lopByDate = new Map<string, number>();
-      let lopDays = empcloudHasAttendance
-        ? await resolveCalendarLop(
+      let presentDays = 0;
+      let paidLeaveDays = 0;
+      let unpaidDays = 0;
+      let hasDatedAttendance = false;
+      if (override) {
+        presentDays = Number(override.present_days);
+        unpaidDays = Number(override.lop_days);
+      } else {
+        const [attRecord] = (await empcloudDb("attendance_records")
+          .where("user_id", ecEmp.id)
+          .where("organization_id", Number(orgId))
+          .whereBetween("date", [monthStart, monthEnd])
+          .select(
+            empcloudDb.raw(
+              "SUM(CASE WHEN status IN ('present','checked_in','weekoff_overtime','holiday_overtime') THEN 1 " +
+                "WHEN status IN ('half_day','half_present_half_leave') THEN 0.5 ELSE 0 END) as present_days",
+            ),
+            empcloudDb.raw(
+              "SUM(CASE WHEN status = 'on_leave' THEN 1 " +
+                "WHEN status = 'half_present_half_leave' THEN 0.5 ELSE 0 END) as leave_days",
+            ),
+            empcloudDb.raw("COUNT(*) as total_records"),
+          )) as Array<{ present_days: number; leave_days: number; total_records: number }>;
+        const leaveResult = await empcloudDb("leave_applications as la")
+          .join("leave_types as lt", "la.leave_type_id", "lt.id")
+          .where("la.user_id", ecEmp.id)
+          .where("la.organization_id", Number(orgId))
+          .where("la.status", "approved")
+          .where("la.start_date", "<=", monthEnd)
+          .where("la.end_date", ">=", monthStart)
+          .select(
+            empcloudDb.raw(
+              "SUM(CASE WHEN lt.is_paid = 1 THEN la.days_count ELSE 0 END) as paid_leave",
+            ),
+            empcloudDb.raw(
+              "SUM(CASE WHEN lt.is_paid = 0 THEN la.days_count ELSE 0 END) as unpaid_leave",
+            ),
+          )
+          .first<{ paid_leave: number; unpaid_leave: number }>();
+        presentDays = Number(attRecord?.present_days || 0);
+        // Approved unpaid leave offsets paid leave inferred from grid marks.
+        paidLeaveDays = Math.max(
+          Number(attRecord?.leave_days || 0) - Number(leaveResult?.unpaid_leave || 0),
+          Number(leaveResult?.paid_leave || 0),
+        );
+        hasDatedAttendance = Number(attRecord?.total_records || 0) > 0;
+        if (hasDatedAttendance) {
+          unpaidDays = await resolveCalendarLop(
             empcloudDb,
             ecEmp.id,
             Number(orgId),
@@ -1124,11 +1093,26 @@ export class PayrollService {
             todayIso,
             optionalHolidaySeen,
             lopByDate,
-          )
-        : summaryLop;
-      const unpaidDays = lopDays;
+          );
+        } else {
+          const summary = await this.db.findOne<any>("attendance_summaries", {
+            empcloud_user_id: ecEmp.id,
+            month: run.month,
+            year: run.year,
+          });
+          if (summary) {
+            const halfDays = Number(summary.half_days || 0) * 0.5;
+            presentDays = Number(summary.present_days || 0) + halfDays;
+            paidLeaveDays = Number(summary.paid_leave || 0);
+            unpaidDays =
+              Number(summary.absent_days || 0) + Number(summary.unpaid_leave || 0) + halfDays;
+          }
+        }
+      }
       const paidDays = Math.max(0, activeDays - unpaidDays);
-      lopDays = totalDays - paidDays;
+      // The upload specifies LOP during employment. A join or exit can also
+      // reduce paid days without creating additional unpaid absences.
+      const lopDays = override ? unpaidDays : totalDays - paidDays;
       // Template-driven component list — read the latest `salary_components`
       // rows for this employee's structure_id and compute amounts off the
       // employee's CTC. The pre-existing JSON snapshot in
@@ -1218,10 +1202,29 @@ export class PayrollService {
 
       const employerPfInCtc = !!Number(orgSettings?.employer_pf_in_ctc);
       const orgOverrides = buildOrgStatutoryOverrides(orgSettings);
-      const pfDetails =
+      const recordedPF =
         typeof profile?.pf_details === "string"
           ? JSON.parse(profile.pf_details)
           : profile?.pf_details || {};
+      const reviewDate =
+        doj && doj > PF_WAGE_CEILING_EFFECTIVE_DATE ? doj : PF_WAGE_CEILING_EFFECTIVE_DATE;
+      const needsReviewWages =
+        recordedPF.membershipWages == null &&
+        (recordedPF.exclusionReason === "wage_ceiling" ||
+          recordedPF.epsExclusionReason === "wage_ceiling");
+      const salaryReviewWages =
+        needsReviewWages && doj && (!doe || doe >= reviewDate)
+          ? await this.findPFReviewWages(
+              Number(ecEmp.id),
+              Number(orgId),
+              reviewDate,
+              employerPfInCtc,
+            )
+          : null;
+      const pfDetails =
+        salaryReviewWages == null
+          ? recordedPF
+          : { ...recordedPF, membershipWages: salaryReviewWages };
       const esiDetails =
         typeof profile?.esi_details === "string"
           ? JSON.parse(profile.esi_details)
@@ -1283,7 +1286,7 @@ export class PayrollService {
           throw new AppError(
             409,
             "CTC_ALLOCATION_REQUIRED",
-            `Employee ${ecName}: ${error.message}`,
+            `Employee ${pfEmployee.employeeLabel}: ${error.message}`,
           );
         }
       }
@@ -1317,7 +1320,7 @@ export class PayrollService {
           c.calculationType === "per_night_pct",
       );
       const nightShiftDays = hasNightComponent
-        ? await resolveNightShiftDays(empcloudDb, ecEmp.id, Number(orgId), startDate, endDate)
+        ? await resolveNightShiftDays(empcloudDb, ecEmp.id, Number(orgId), monthStart, monthEnd)
         : 0;
       // Overtime days — present on a week-off or holiday (auto-derived the
       // same way the Attendance Grid shows WOT/HOT). Only computed when the
@@ -1327,7 +1330,7 @@ export class PayrollService {
         (c: any) => c.calculationType === "per_ot" || c.calculationType === "per_ot_daily",
       );
       const overtimeDays = hasOvertimeComponent
-        ? await resolveOvertimeDays(empcloudDb, ecEmp.id, Number(orgId), startDate, endDate)
+        ? await resolveOvertimeDays(empcloudDb, ecEmp.id, Number(orgId), monthStart, monthEnd)
         : 0;
       const earnings: any[] = [];
       // Night-allowance + overtime components, deferred to a second pass
@@ -1480,7 +1483,7 @@ export class PayrollService {
       // record. Missing attendance alone is not evidence of unpaid absence.
       const confirmedUnpaidMonth =
         hasEarningComponent &&
-        empcloudHasAttendance &&
+        (override != null || hasDatedAttendance) &&
         activeDays > 0 &&
         unpaidDays >= activeDays &&
         grossEarnings === 0;
@@ -1512,8 +1515,36 @@ export class PayrollService {
             .toUpperCase()
             .includes("ESI"),
       );
+      // An aggregate override cannot locate a loss across a PF rule change.
+      // Use dated evidence only when it reconciles to the uploaded pay basis.
+      let pfWorkingDates: Set<string> | undefined;
+      if (
+        override &&
+        unpaidDays > 0 &&
+        crossesPFEffectiveDate(run.year, run.month, activeStart, activeEnd, pfDetails)
+      ) {
+        const dates = { working: new Set<string>(), documentedLop: 0 };
+        const datedLop = await resolveCalendarLop(
+          empcloudDb,
+          ecEmp.id,
+          Number(orgId),
+          activeStart,
+          activeEnd,
+          holidaySeen,
+          todayIso,
+          optionalHolidaySeen,
+          lopByDate,
+          dates,
+        );
+        const calendarBasis = totalDays === daysInMonth;
+        hasDatedAttendance =
+          datedLop === unpaidDays &&
+          dates.documentedLop === unpaidDays &&
+          (calendarBasis || dates.working.size === activeDays);
+        if (hasDatedAttendance && !calendarBasis) pfWorkingDates = dates.working;
+      }
       const pf = computePayrollPF({
-        employeeId: String(ecEmp.id),
+        ...pfEmployee,
         month: run.month,
         year: run.year,
         components: componentList,
@@ -1522,7 +1553,8 @@ export class PayrollService {
         orgOverrides,
         dateOfJoining: doj ?? undefined,
         dateOfExit: doe ?? undefined,
-        hasDatedAttendance: empcloudHasAttendance,
+        hasDatedAttendance,
+        workingDayBasis: override ? { totalDays, dates: pfWorkingDates } : undefined,
         lopByDate,
         unpaidDays,
       });
@@ -1742,7 +1774,7 @@ export class PayrollService {
           const activeFraction =
             (Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1) / periodDays;
           employeePfAnnual += computePayrollPF({
-            employeeId: String(ecEmp.id),
+            ...pfEmployee,
             month,
             year,
             components: componentList,
@@ -2069,6 +2101,15 @@ export class PayrollService {
           employer_contributions: JSON.stringify(employerContribs),
           pf_contribution: JSON.stringify({
             ...pf,
+            ...(salaryReviewWages != null && monthEnd >= reviewDate
+              ? {
+                  eligibilityReview: {
+                    date: reviewDate,
+                    monthlyWages: salaryReviewWages,
+                    source: "salary_history",
+                  },
+                }
+              : {}),
             ...(ctcAllocation ? { employer_ctc: ctcAllocation } : {}),
           }),
           reimbursements: JSON.stringify([]),

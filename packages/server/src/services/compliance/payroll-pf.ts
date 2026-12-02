@@ -16,23 +16,72 @@ const basicCodes = new Set(["BASIC", "BASICPAY", "BASICSALARY"]);
 const daCodes = new Set(["DA", "DEARNESSALLOWANCE"]);
 const retainingCodes = new Set(["RA", "RETAINING", "RETAININGALLOWANCE"]);
 
+function isPFWageCode(code: unknown) {
+  const key = normalized(code);
+  return basicCodes.has(key) || daCodes.has(key) || retainingCodes.has(key);
+}
+
 export function monthlyPFWages(components: any[]): number {
   return components.reduce(
     (sum, component) =>
       sum +
-      (component.type !== "deduction" &&
-      (basicCodes.has(normalized(component.code)) ||
-        daCodes.has(normalized(component.code)) ||
-        retainingCodes.has(normalized(component.code)))
+      (component.type !== "deduction" && isPFWageCode(component.code)
         ? Number(component.monthlyAmount || 0)
         : 0),
     0,
   );
 }
 
+/** Read contracted wages from the stored breakup. A partial or unallocated breakup needs HR review. */
+export function reviewWagesFromSalary(
+  components: unknown,
+  employerPfInCtc: boolean,
+): number | null {
+  let lines = components;
+  if (typeof lines === "string") {
+    try {
+      lines = JSON.parse(lines);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(lines) || lines.some((line) => !line || typeof line !== "object")) return null;
+  const wages = lines.filter(
+    (line) =>
+      (!line.type || line.type === "earning") && isPFWageCode(line.code ?? line.componentCode),
+  );
+  if (!wages.length) return null;
+  let total = 0;
+  for (const line of wages) {
+    // Flexible components are stored before the inclusive CTC allocation.
+    if (employerPfInCtc && line.calculationType !== "fixed") return null;
+    const amount = line.monthlyAmount;
+    if (typeof amount !== "number" && !(typeof amount === "string" && amount.trim())) return null;
+    if (!Number.isFinite(Number(amount)) || Number(amount) < 0) return null;
+    total += Number(amount);
+  }
+  return Math.round(total * 100) / 100;
+}
+
+export function crossesPFEffectiveDate(
+  year: number,
+  month: number,
+  activeStart: string,
+  activeEnd: string,
+  pfDetails: Partial<PFDetails>,
+) {
+  return (
+    (year === 2026 && month === 9) ||
+    [pfDetails.pfMembershipDate, pfDetails.epsMembershipDate].some(
+      (date) => date != null && date.slice(0, 10) > activeStart && date.slice(0, 10) <= activeEnd,
+    )
+  );
+}
+
 /** Use dated earned wages at the September boundary; aggregate LOP cannot locate them. */
 export function computePayrollPF(input: {
   employeeId: string;
+  employeeLabel?: string;
   month: number;
   year: number;
   components: any[];
@@ -43,10 +92,13 @@ export function computePayrollPF(input: {
   dateOfJoining?: string;
   dateOfExit?: string;
   hasDatedAttendance: boolean;
+  workingDayBasis?: { totalDays: number; dates?: Set<string> };
   lopByDate: Map<string, number>;
   unpaidDays: number;
 }) {
   const { year, month, pfDetails } = input;
+  const employee = `Employee ${input.employeeLabel || input.employeeId}`;
+  const errorDetails = { employeeId: [input.employeeId] };
   const dateOfJoining = input.dateOfJoining?.slice(0, 10);
   const dateOfExit = input.dateOfExit?.slice(0, 10);
   const totalDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -97,7 +149,8 @@ export function computePayrollPF(input: {
     throw new AppError(
       409,
       "PF_ATTENDANCE_INVALID",
-      "PF unpaid absence must be valid calendar-day fractions.",
+      `${employee}: PF unpaid absence must be valid calendar-day fractions.`,
+      errorDetails,
     );
   }
   const initial = computeIndiaPF(params);
@@ -105,33 +158,35 @@ export function computePayrollPF(input: {
     throw new AppError(
       409,
       "PF_REVIEW_REQUIRED",
-      `Employee ${input.employeeId}: ${initial.warnings.join(" ")}`,
+      `${employee}: ${initial.warnings.join(" ")} Open the employee's Statutory details under Employees to review PF membership, then compute payroll again.`,
+      errorDetails,
     );
   }
-  const membershipChangesThisMonth = [pfDetails.pfMembershipDate, pfDetails.epsMembershipDate].some(
-    (date) => date != null && date.slice(0, 10) > activeStart && date.slice(0, 10) <= activeEnd,
-  );
   if (
     initial.isCovered &&
     !input.hasDatedAttendance &&
     input.unpaidDays > 0 &&
-    ((year === 2026 && month === 9) || membershipChangesThisMonth)
+    crossesPFEffectiveDate(year, month, activeStart, activeEnd, pfDetails)
   ) {
     throw new AppError(
       409,
       "PF_DATED_ATTENDANCE_REQUIRED",
-      `Employee ${input.employeeId}: dated attendance is required to allocate unpaid leave across the PF/EPS effective dates. Update attendance before computing payroll.`,
+      `${employee}: dated attendance is required to allocate unpaid leave across the PF/EPS effective dates. Check that dated absences and scheduled working days agree with the payroll totals before computing.`,
+      errorDetails,
     );
   }
-  if (input.hasDatedAttendance || input.unpaidDays === 0) {
+  if (input.hasDatedAttendance || (input.unpaidDays === 0 && !input.workingDayBasis)) {
     params.wagePeriods = [];
     for (let day = 1; day <= totalDays; day++) {
       const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       if (date < activeStart || date > activeEnd) continue;
+      if (input.workingDayBasis?.dates && !input.workingDayBasis.dates.has(date)) continue;
       params.wagePeriods.push({
         startDate: date,
         endDate: date,
-        wages: (monthlyWages / totalDays) * (1 - (input.lopByDate.get(date) ?? 0)),
+        wages:
+          (monthlyWages / (input.workingDayBasis?.totalDays ?? totalDays)) *
+          (1 - (input.lopByDate.get(date) ?? 0)),
       });
     }
   }
@@ -154,7 +209,8 @@ export function computePayrollPF(input: {
     throw new AppError(
       409,
       "PF_REVIEW_REQUIRED",
-      `Employee ${input.employeeId}: the salary template has a higher PF deduction than the statutory calculation. Confirm the existing higher-wage contribution arrangement or record the additional amount as VPF before processing payroll.`,
+      `${employee}: the salary template has a higher PF deduction than the statutory calculation. Confirm the existing higher-wage contribution arrangement or record the additional amount as VPF before processing payroll.`,
+      errorDetails,
     );
   }
   // ECR NCP excludes days before membership and after exit. Fractions are kept

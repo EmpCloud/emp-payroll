@@ -47,6 +47,11 @@ export interface IDBAdapter {
   findMany<T>(table: string, options?: QueryOptions): Promise<QueryResult<T>>;
   create<T>(table: string, data: Partial<T>): Promise<T>;
   createMany<T>(table: string, data: Partial<T>[]): Promise<T[]>;
+  upsertMany(
+    table: string,
+    rows: (Record<string, unknown> & { id: string })[],
+    updateFields: string[],
+  ): Promise<void>;
   update<T>(table: string, id: string, data: Partial<T>): Promise<T>;
   updateMany(table: string, where: Record<string, any>, data: Record<string, any>): Promise<number>;
   delete(table: string, id: string): Promise<boolean>;
@@ -69,7 +74,7 @@ export interface IDBAdapter {
 export abstract class BaseRepository<T> {
   constructor(
     protected adapter: IDBAdapter,
-    protected tableName: string
+    protected tableName: string,
   ) {}
 
   async findById(id: string): Promise<T | null> {

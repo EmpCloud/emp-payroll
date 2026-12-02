@@ -27,6 +27,9 @@ function getOrCreateModel(tableName: string): Model<any> {
   );
 
   schema.index({ id: 1 }, { unique: true });
+  if (tableName === "payroll_attendance_overrides") {
+    schema.index({ org_id: 1, year: 1, month: 1, empcloud_user_id: 1 }, { unique: true });
+  }
   if (tableName === "global_payroll_runs") {
     schema.index(
       { uae_period_key: 1 },
@@ -161,6 +164,29 @@ export class MongoAdapter implements IDBAdapter {
     const records = data.map((d) => ({ ...d, id: (d as any).id || uuidv4() }));
     const docs = await model.insertMany(records, { session: this.transactionSession.getStore() });
     return docs.map((d: any) => this.cleanDoc<T>(d.toObject()));
+  }
+
+  async upsertMany(
+    table: string,
+    rows: (Record<string, unknown> & { id: string })[],
+    updateFields: string[],
+  ): Promise<void> {
+    if (!rows.length) return;
+    const operations = rows.map((row) => ({
+      updateOne: {
+        filter: { id: row.id },
+        update: {
+          $set: Object.fromEntries(updateFields.map((field) => [field, row[field]])),
+          $setOnInsert: Object.fromEntries(
+            Object.entries(row).filter(([key]) => !updateFields.includes(key)),
+          ),
+        },
+        upsert: true,
+      },
+    }));
+    await getOrCreateModel(table).bulkWrite(operations, {
+      session: this.transactionSession.getStore(),
+    });
   }
 
   async update<T>(table: string, id: string, data: Partial<T>): Promise<T> {

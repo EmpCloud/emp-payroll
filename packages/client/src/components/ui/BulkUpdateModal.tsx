@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
+import { parseSalaryCSV as parseCSV } from "./salary-csv";
 import { Modal } from "./Modal";
 import { Button } from "./Button";
-import { Upload, FileText, CheckCircle2, AlertCircle, Download, Loader2 } from "lucide-react";
+import { Upload, FileText, CheckCircle2, AlertCircle, Download } from "lucide-react";
 import { apiGet, apiPost } from "@/api/client";
 import toast from "react-hot-toast";
 
@@ -49,69 +50,24 @@ const TEMPLATE_HEADERS = [
   "Dispensary",
 ];
 
+const normalizeHeader = (header: string) => header.toLowerCase().replace(/[\s_-]+/g, "");
+const codeHeaders = ["Employee Code", "Emp Code", "Employee ID"];
+
 export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalProps) {
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<Record<string, string>[]>([]);
+  const [rows, setRows] = useState<Record<string, string>[]>([]);
+  const preview = rows.slice(0, 5);
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const readVersion = useRef(0);
   const [importing, setImporting] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState<"csv" | "xlsx" | null>(null);
   const [result, setResult] = useState<{
     updated: number;
     failed: number;
     errors: string[];
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Split a single CSV line into fields, honouring double-quoted values so a
-  // comma inside a quoted cell (e.g. "Sales, EMEA") doesn't split the row.
-  // `""` inside a quoted field is an escaped quote.
-  function splitCsvLine(line: string): string[] {
-    const out: string[] = [];
-    let cur = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (line[i + 1] === '"') {
-            cur += '"';
-            i++;
-          } else {
-            inQuotes = false;
-          }
-        } else {
-          cur += ch;
-        }
-      } else if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ",") {
-        out.push(cur);
-        cur = "";
-      } else {
-        cur += ch;
-      }
-    }
-    out.push(cur);
-    return out.map((v) => v.trim());
-  }
-
-  function parseCSV(text: string): Record<string, string>[] {
-    const lines = text
-      .trim()
-      .split("\n")
-      .map((l) => l.replace(/\r$/, ""))
-      .filter(Boolean);
-    if (lines.length < 2) return [];
-    const headers = splitCsvLine(lines[0]);
-    return lines.slice(1).map((line) => {
-      const values = splitCsvLine(line);
-      const row: Record<string, string> = {};
-      headers.forEach((h, i) => {
-        if (row[h] && !values[i]) return;
-        row[h] = values[i] || "";
-      });
-      return row;
-    });
-  }
 
   // Quote a cell for CSV output when it contains a comma, quote, or newline.
   function csvCell(v: unknown): string {
@@ -122,10 +78,9 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
   // Case- / separator-insensitive header lookup (matches the Bulk Salary CSV
   // importer) so "Date of Joining", "date_of_joining", "DateOfJoining" all hit.
   function pick(row: Record<string, string>, ...candidates: string[]): string {
-    const norm = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, "");
-    const wanted = candidates.map(norm);
+    const wanted = candidates.map(normalizeHeader);
     for (const key of Object.keys(row)) {
-      if (wanted.includes(norm(key)) && row[key]) return row[key];
+      if (wanted.includes(normalizeHeader(key)) && row[key]) return row[key];
     }
     return "";
   }
@@ -140,12 +95,36 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     return !Number.isNaN(d.getTime()) && s === d.toISOString().slice(0, 10);
   }
 
-  function handleFile(f: File) {
-    setFile(f);
+  async function handleFile(selected: File) {
+    const version = ++readVersion.current;
+    setFile(selected);
+    setRows([]);
     setResult(null);
-    const reader = new FileReader();
-    reader.onload = (e) => setPreview(parseCSV(e.target?.result as string).slice(0, 5));
-    reader.readAsText(f);
+    setFileError("");
+    setReading(true);
+    try {
+      let parsed: Record<string, string>[];
+      if (/\.xlsx$/i.test(selected.name)) {
+        const { parseEmployeeBulkWorkbook } = await import("./employee-bulk-workbook");
+        parsed = await parseEmployeeBulkWorkbook(await selected.arrayBuffer());
+      } else if (/\.csv$/i.test(selected.name)) {
+        parsed = parseCSV(await selected.text());
+      } else {
+        throw new Error("Choose an Excel workbook (.xlsx) or CSV file (.csv).");
+      }
+      if (!parsed.length) throw new Error("The file needs at least one employee row.");
+      const headers = Object.keys(parsed[0]).map(normalizeHeader);
+      if (![...codeHeaders, "Email"].some((key) => headers.includes(normalizeHeader(key)))) {
+        throw new Error("Include an Employee Code or Email column to match employees.");
+      }
+      if (version === readVersion.current) setRows(parsed);
+    } catch (err) {
+      if (version === readVersion.current) {
+        setFileError(err instanceof Error ? err.message : "Could not read the employee file.");
+      }
+    } finally {
+      if (version === readVersion.current) setReading(false);
+    }
   }
 
   // Render a stored boolean as a Yes/No cell; blank when the value was never
@@ -161,7 +140,7 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
 
   // Map one merged employee record to a template row (same column order as
   // TEMPLATE_HEADERS). Tolerates both camelCase and snake_case shapes.
-  function employeeToRow(e: any): string[] {
+  function employeeToRow(e: any): (string | number)[] {
     const tax = e.taxInfo || e.tax_info || {};
     const bank = e.bankDetails || e.bank_details || {};
     const pf = e.pfDetails || e.pf_details || {};
@@ -202,23 +181,40 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       boolCell(esi.isEligible),
       esi.esiNumber || "",
       esi.dispensary || "",
-    ].map(csvCell);
+    ];
   }
 
-  // Download the CSV pre-filled with the org's existing employees so the admin
-  // edits real rows and re-uploads. Falls back to a header-only file when the
-  // org has no employees yet.
-  async function downloadTemplate() {
-    setDownloading(true);
+  async function downloadTemplate(format: "xlsx" | "csv") {
+    setDownloading(format);
     try {
-      const res = await apiGet<any>("/employees", { limit: 10000, page: 1 });
-      const employees: any[] = res?.data?.data ?? (Array.isArray(res?.data) ? res.data : []);
-      const rows = employees.map((e) => employeeToRow(e).join(","));
-      const csv = [TEMPLATE_HEADERS.join(","), ...rows].join("\n");
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      const employees: any[] = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const res = await apiGet<any>("/employees", { limit: 1000, page });
+        const data = res.data;
+        employees.push(...(Array.isArray(data) ? data : data.data));
+        totalPages = Number(data.totalPages) || 1;
+        page++;
+      } while (page <= totalPages);
+      const dataRows = employees.map(employeeToRow);
+      let blob: Blob;
+      if (format === "xlsx") {
+        const { createEmployeeBulkWorkbook } = await import("./employee-bulk-workbook");
+        const buffer = await createEmployeeBulkWorkbook(TEMPLATE_HEADERS, dataRows);
+        blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+      } else {
+        const csv = [TEMPLATE_HEADERS, ...dataRows]
+          .map((row) => row.map(csvCell).join(","))
+          .join("\r\n");
+        blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+      }
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "employee_bulk_update.csv";
+      a.download = `employee_bulk_update.${format}`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success(
@@ -229,7 +225,7 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     } catch {
       toast.error("Could not load employees for the template");
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   }
 
@@ -257,7 +253,7 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       return undefined;
     };
 
-    const empCode = pick(row, "Employee Code", "Emp Code", "Employee ID", "EmployeeCode");
+    const empCode = pick(row, ...codeHeaders);
     const emailCell = pick(row, "Email");
     // Code is the preferred key; email is the fallback. When matched by code,
     // the Email cell is treated as an editable value; when it IS the key, it
@@ -409,80 +405,88 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
   }
 
   async function handleImport() {
-    if (!file) return;
+    if (importing || !rows.length) return;
     setImporting(true);
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const rows = parseCSV(e.target?.result as string);
-      const updates: any[] = [];
-      const localErrors: string[] = [];
-      let localFailedRows = 0;
-      let skippedNoChange = 0;
-      rows.forEach((row, i) => {
-        // Row number as the user sees it in a spreadsheet: header is line 1,
-        // so the first data row is line 2.
-        const lineNo = i + 2;
-        const { payload, label, errors } = rowToUpdate(row);
-        if (errors.length > 0) {
-          localFailedRows++;
-          errors.forEach((msg) => localErrors.push(`Row ${lineNo} [${label}]: ${msg}`));
-          return;
-        }
-        // A row with only the key and no editable fields is a no-op — skip it
-        // silently rather than counting it as an error.
-        if (!payload || Object.keys(payload).length <= 1) {
-          skippedNoChange++;
-          return;
-        }
-        updates.push(payload);
-      });
-
-      if (updates.length === 0) {
-        const errs =
-          localErrors.length > 0
-            ? localErrors
-            : [
-                skippedNoChange > 0
-                  ? `No changes found — ${skippedNoChange} row(s) had only an Employee Code/Email and no fields to update.`
-                  : "No data rows found in the file.",
-              ];
-        setResult({ updated: 0, failed: localFailedRows, errors: errs });
-        setImporting(false);
+    const updates: any[] = [];
+    const localErrors: string[] = [];
+    let localFailedRows = 0;
+    let skippedNoChange = 0;
+    rows.forEach((row, i) => {
+      // Row number as the user sees it in a spreadsheet: header is line 1,
+      // so the first data row is line 2.
+      const lineNo = i + 2;
+      const { payload, label, errors } = rowToUpdate(row);
+      if (errors.length > 0) {
+        localFailedRows++;
+        errors.forEach((msg) => localErrors.push(`Row ${lineNo} [${label}]: ${msg}`));
         return;
       }
+      // A row with only the key and no editable fields is a no-op — skip it
+      // silently rather than counting it as an error.
+      if (!payload || Object.keys(payload).length <= 1) {
+        skippedNoChange++;
+        return;
+      }
+      updates.push(payload);
+    });
 
+    if (updates.length === 0) {
+      const errs =
+        localErrors.length > 0
+          ? localErrors
+          : [
+              skippedNoChange > 0
+                ? `No changes found — ${skippedNoChange} row(s) had only an Employee Code/Email and no fields to update.`
+                : "No data rows found in the file.",
+            ];
+      setResult({ updated: 0, failed: localFailedRows, errors: errs });
+      setImporting(false);
+      return;
+    }
+
+    const batchLimit = 1000;
+    let updated = 0;
+    let failed = localFailedRows;
+    for (let offset = 0; offset < updates.length; offset += batchLimit) {
+      const batch = updates.slice(offset, offset + batchLimit);
       try {
-        const res = await apiPost<any>("/employees/bulk-update", { updates });
-        const payload = res?.data ?? {};
-        const serverErrors = (payload.results || [])
-          .filter((r: any) => r.status === "error")
-          .map((r: any) => `${r.key}: ${r.error}`);
-        setResult({
-          updated: Number(payload.updated ?? 0),
-          failed: Number(payload.failed ?? 0) + localFailedRows,
-          errors: [...localErrors, ...serverErrors],
-        });
-        if (Number(payload.updated ?? 0) > 0) {
-          toast.success(`Updated ${payload.updated} employee(s)`);
-          onSuccess?.();
+        const res = await apiPost<any>("/employees/bulk-update", { updates: batch });
+        const payload = res.data;
+        updated += Number(payload.updated);
+        failed += Number(payload.failed);
+        for (const row of payload.results || []) {
+          if (row.status === "error") localErrors.push(`${row.key}: ${row.error}`);
         }
       } catch (err: any) {
-        setResult({
-          updated: 0,
-          failed: updates.length + localFailedRows,
-          errors: [...localErrors, err.response?.data?.error?.message || "Bulk update failed"],
-        });
-        toast.error("Bulk update failed");
+        const pending = updates.length - offset - batch.length;
+        const message = err.response?.data?.error?.message || "Payroll did not confirm the update.";
+        localErrors.push(
+          `${message} Check the ${batch.length} rows in this batch before retrying. ${pending} subsequent rows were not submitted.`,
+        );
+        toast.error("Bulk update interrupted");
+        break;
       }
-      setImporting(false);
-    };
-    reader.readAsText(file);
+    }
+    setResult({ updated, failed, errors: localErrors });
+    if (updated > 0) {
+      toast.success(`Updated ${updated} employee(s)`);
+      onSuccess?.();
+    }
+    setImporting(false);
+  }
+
+  function clearFile() {
+    readVersion.current++;
+    setFile(null);
+    setRows([]);
+    setReading(false);
+    setFileError("");
+    setResult(null);
   }
 
   function handleClose() {
-    setFile(null);
-    setPreview([]);
-    setResult(null);
+    if (importing) return;
+    clearFile();
     onClose();
   }
 
@@ -496,7 +500,7 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
               className="hover:border-brand-400 hover:bg-brand-50 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 p-8 transition-colors"
             >
               <Upload className="h-10 w-10 text-gray-400" />
-              <p className="mt-2 text-sm font-medium text-gray-700">Click to upload CSV file</p>
+              <p className="mt-2 text-sm font-medium text-gray-700">Choose an Excel or CSV file</p>
               <p className="mt-1 text-xs text-gray-400">
                 Match key: Employee Code (or Email). Blank cells are left unchanged.
               </p>
@@ -504,7 +508,8 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
             <input
               ref={inputRef}
               type="file"
-              accept=".csv"
+              accept=".xlsx,.csv"
+              aria-label="Employee update file"
               className="hidden"
               onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
             />
@@ -517,14 +522,20 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
                   rows you need, and upload it back.
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={downloadTemplate} disabled={downloading}>
-                {downloading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="h-4 w-4" />
-                )}
-                Download employees
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {(["xlsx", "csv"] as const).map((format) => (
+                  <Button
+                    key={format}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => downloadTemplate(format)}
+                    disabled={!!downloading}
+                    loading={downloading === format}
+                  >
+                    <Download className="h-4 w-4" /> Download {format === "xlsx" ? "Excel" : "CSV"}
+                  </Button>
+                ))}
+              </div>
             </div>
 
             <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
@@ -552,22 +563,19 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">{file.name}</p>
                 <p className="text-xs text-gray-500">
-                  {preview.length > 0 ? `${preview.length}+ rows detected` : "Parsing..."}
+                  {reading ? "Reading file?" : `${rows.length} employee rows`}
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setFile(null);
-                  setPreview([]);
-                  setResult(null);
-                }}
-              >
+              <Button variant="ghost" size="sm" disabled={importing} onClick={clearFile}>
                 Change
               </Button>
             </div>
 
+            {fileError && (
+              <p role="alert" className="text-sm text-red-600">
+                {fileError}
+              </p>
+            )}
             {preview.length > 0 && !result && (
               <div className="max-h-48 overflow-auto rounded-lg border border-gray-200">
                 <table className="w-full text-xs">
@@ -630,14 +638,12 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
         )}
 
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={handleClose}>
+          <Button variant="outline" disabled={importing} onClick={handleClose}>
             {result ? "Done" : "Cancel"}
           </Button>
           {file && !result && (
-            <Button onClick={handleImport} disabled={importing}>
-              {importing
-                ? "Updating..."
-                : `Update ${preview.length > 0 ? `(${preview.length}+ rows)` : ""}`}
+            <Button onClick={handleImport} disabled={importing || reading || !rows.length}>
+              {importing ? "Updating..." : `Update (${rows.length} rows)`}
             </Button>
           )}
         </div>

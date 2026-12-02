@@ -184,6 +184,19 @@ export class KnexAdapter implements IDBAdapter {
     return this.getDb()(table).whereIn("id", ids);
   }
 
+  async upsertMany(
+    table: string,
+    rows: (Record<string, unknown> & { id: string })[],
+    updateFields: string[],
+  ): Promise<void> {
+    if (!rows.length) return;
+    const now = new Date();
+    await this.getDb()(table)
+      .insert(rows.map((row) => ({ ...row, created_at: now, updated_at: now })))
+      .onConflict("id")
+      .merge([...updateFields, "updated_at"]);
+  }
+
   async update<T>(table: string, id: string, data: Partial<T>): Promise<T> {
     const record = { ...data, updated_at: new Date() };
     delete (record as any).id;
