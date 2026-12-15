@@ -31,11 +31,16 @@ From `packages/client`:
 
 ```sh
 pnpm exec playwright test --config playwright.payroll-localization.config.ts
-pnpm exec vitest run src/lib/utils-localization.test.ts src/lib/uae-payroll.test.ts
+pnpm --filter @emp-payroll/shared build
+pnpm exec vitest run
 ```
 
 The browser suite uses isolated mocked APIs and covers 39 admin routes, seven self-service routes, all nine languages during employee form switching, draft preservation, stable option values, Arabic RTL/mobile/dark mode, and the Exit Management workflow. Additional tests cover sign-in labels in all nine languages, populated Spanish employee/health/settings screens, and CSV uploads in Spanish, Japanese, and Arabic with unchanged identifiers, gender values, and PF/EPS membership dates in outgoing requests. It does not exercise production payroll writes. The unit checks cover shared locale formatting and existing UAE money validation. The production client build is also checked.
 
 An AST comparison against the pre-audit source found no changes to existing form `id`, `name`, `type`, `value`, `defaultValue`, `pattern`, `accept`, `min`, `max`, or `step` attributes in the extracted files.
+
+The follow-up functionality review compared 182 API calls against `main` and found unchanged request expressions. No server, shared calculation, migration, or dependency source files changed. After rebuilding the local shared package to refresh stale compiled exports, all 36 client unit tests passed, including PF/CTC calculations, workbook imports, report exports, and UAE amount validation. The original 87 browser checks passed, plus nine new checks covering paid-status styling on payroll-run and employee-payslip screens in every supported language.
+
+The review corrected three badge variants to retain raw status codes while translating only their visible labels. The source audit now rejects dedicated copy translators inside raw control contracts and API request arguments. Backend-provided document/status data, form names, option values, calculations, and imported schema names remain separate from translated presentation text.
 
 Runtime names, notes, custom labels, server-provided warnings, and fixed import/filing schemas remain as supplied. Backend-generated PDF/email translations and native-language editorial review are outside this client-code verification.

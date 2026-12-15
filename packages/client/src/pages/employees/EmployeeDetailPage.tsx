@@ -807,7 +807,7 @@ export function EmployeeDetailPage() {
                         </p>
                       </div>
                     </div>
-                    <Badge variant={payrollEnum(p.status)}>{payrollEnum(p.status)}</Badge>
+                    <Badge variant={p.status}>{payrollEnum(p.status)}</Badge>
                   </div>
                 ))}
               </div>

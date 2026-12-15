@@ -184,6 +184,59 @@ test("Spanish employee details preserve saved data and localize amounts", async 
 });
 
 for (const code of languages) {
+  test(`${code}: translating paid labels preserves payroll and payslip status styling`, async ({
+    page,
+  }) => {
+    await setup(page, code);
+    const payslip = {
+      id: "p1",
+      month: 5,
+      year: 2026,
+      status: "paid",
+      first_name: "Alex",
+      last_name: "Colleague",
+      employee_code: "EMP008",
+      gross_earnings: 50000,
+      net_pay: 45000,
+      deductions: [],
+      earnings: [],
+    };
+    await page.route("**/api/v1/payroll/r1", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            id: "r1",
+            month: 5,
+            year: 2026,
+            status: "paid",
+            employee_count: 1,
+            total_gross: 50000,
+            total_deductions: 5000,
+            total_net: 45000,
+          },
+        },
+      }),
+    );
+    await page.route("**/api/v1/payroll/r1/payslips", (route) =>
+      route.fulfill({ json: { success: true, data: { data: [payslip] } } }),
+    );
+    await page.route("**/api/v1/payslips/employee/e1", (route) =>
+      route.fulfill({ json: { success: true, data: { data: [payslip] } } }),
+    );
+    await page.goto("/payroll/runs/r1");
+    const paid = dictionary(code).payrollCopy.Paid;
+    const badges = page.locator("main span.rounded-full").filter({ hasText: paid });
+    await expect(badges).toHaveCount(2);
+    for (const badge of await badges.all()) await expect(badge).toHaveClass(/bg-green-100/);
+    await page.goto("/employees/e1");
+    const employeeBadge = page.locator("main span.rounded-full").filter({ hasText: paid });
+    await expect(employeeBadge).toHaveCount(1);
+    await expect(employeeBadge).toHaveClass(/bg-green-100/);
+  });
+}
+
+for (const code of languages) {
   test(`${code}: sign-in feature labels use the selected language`, async ({ page }) => {
     await page.addInitScript((code) => localStorage.setItem("empcloud-language", code), code);
     await page.goto("/login");

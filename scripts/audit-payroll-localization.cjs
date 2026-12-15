@@ -80,7 +80,68 @@ for (const file of walk(root).filter(
         text,
       });
   }
+  function hasCopyTranslation(node) {
+    if (
+      ts.isCallExpression(node) &&
+      /^(payrollText|payrollEnum)$/.test(node.expression.getText(tree))
+    )
+      return true;
+    return Boolean(ts.forEachChild(node, hasCopyTranslation));
+  }
+  function unsafeContract(node) {
+    findings.push({
+      file: relative,
+      line: tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1,
+      kind: "translated-control-or-request-contract",
+      text: node.getText(tree),
+    });
+  }
   function visit(node) {
+    if (
+      ts.isJsxAttribute(node) &&
+      node.initializer &&
+      [
+        "id",
+        "name",
+        "type",
+        "value",
+        "defaultValue",
+        "variant",
+        "pattern",
+        "accept",
+        "min",
+        "max",
+        "step",
+        "required",
+        "disabled",
+        "checked",
+        "defaultChecked",
+      ].includes(node.name.getText(tree))
+    ) {
+      const owner = node.parent.parent.tagName?.getText(tree);
+      if (
+        [
+          "Input",
+          "SelectField",
+          "SearchableSelect",
+          "Badge",
+          "input",
+          "select",
+          "textarea",
+          "option",
+        ].includes(owner) &&
+        hasCopyTranslation(node.initializer)
+      )
+        unsafeContract(node);
+    }
+    if (
+      ts.isCallExpression(node) &&
+      /^(apiGet|apiPost|apiPut|apiPatch|apiDelete|api\.(get|post|put|patch|delete)|fetch)$/.test(
+        node.expression.getText(tree),
+      ) &&
+      node.arguments.some(hasCopyTranslation)
+    )
+      unsafeContract(node);
     if (ts.isJsxText(node)) add(node, "text", node.getText(tree).replace(/\s+/g, " ").trim());
     if (
       ts.isJsxAttribute(node) &&

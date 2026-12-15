@@ -226,9 +226,7 @@ const columns = [
     get header() {
       return payrollText("Status");
     },
-    render: (row: any) => (
-      <Badge variant={payrollEnum(row.status)}>{payrollEnum(row.status)}</Badge>
-    ),
+    render: (row: any) => <Badge variant={row.status}>{payrollEnum(row.status)}</Badge>,
   },
   {
     key: "actions",
@@ -685,7 +683,7 @@ export function PayrollRunDetailPage() {
       />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
-        <Badge variant={payrollEnum(run.status)}>{payrollEnum(run.status)}</Badge>
+        <Badge variant={run.status}>{payrollEnum(run.status)}</Badge>
         {run.pay_date && (
           <span>{payrollText("Pay date: {{value0}}", { value0: formatDate(run.pay_date) })}</span>
         )}
