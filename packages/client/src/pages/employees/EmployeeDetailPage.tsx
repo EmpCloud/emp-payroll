@@ -623,7 +623,10 @@ export function EmployeeDetailPage() {
                     payrollText("Deduct PT"),
                     taxInfo.deductPT === false ? payrollText("No") : payrollText("Yes"),
                   ],
-                  [payrollText("State (PT override)"), taxInfo.state || "Use org default"],
+                  [
+                    payrollText("State (PT override)"),
+                    taxInfo.state || payrollText("Use org default"),
+                  ],
                 ],
               },
               {

@@ -120,8 +120,17 @@ export function payrollEnum(value: unknown): string {
   return label ? payrollText(label) : raw.replace(/_/g, " ");
 }
 
-/** Localize known service messages; retain an action-specific fallback for unknown service prose. */
+/** Marks an application-authored validation message that has already been localized. */
+export class PayrollValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PayrollValidationError";
+  }
+}
+
+/** Preserve trusted local validation; localize known service messages and fall back for unknown prose. */
 export function payrollError(error: unknown, fallback: string): string {
+  if (error instanceof PayrollValidationError) return error.message || fallback;
   const response = (error as { response?: { data?: { error?: { message?: unknown } } } })?.response;
   const message =
     response?.data?.error?.message || (error instanceof Error ? error.message : undefined);

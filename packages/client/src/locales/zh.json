@@ -3809,6 +3809,7 @@
     "Uptime": "运行时间",
     "Use default (no rounding)": "使用默认值（不舍入）",
     "Use existing membership rules": "使用现有参保规则",
+    "Use org default": "使用组织默认值",
     "Use reviewed contribution amounts for a specific month": "使用特定月份已审核的缴费金额",
     "Use statutory ceiling (currently ₹25,000)": "使用法定上限（目前 ₹25,000）",
     "Use the authority’s registered contribution salary and applicable salary year. This is not prorated earned pay.": "使用主管机构登记的缴费工资和适用工资年度。这不是按比例计算的实际工资。",

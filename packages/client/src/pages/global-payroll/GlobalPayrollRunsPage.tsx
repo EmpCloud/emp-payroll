@@ -1,4 +1,4 @@
-import { payrollText, payrollError } from "@/lib/payroll-copy";
+import { payrollText, payrollError, PayrollValidationError } from "@/lib/payroll-copy";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -146,9 +146,13 @@ export function GlobalPayrollRunsPage() {
     try {
       if (isUaeCreate) {
         if (!uaeEmployer.name.trim())
-          throw new Error(payrollText("Enter the employer’s legal name for payslips."));
+          throw new PayrollValidationError(
+            payrollText("Enter the employer’s legal name for payslips."),
+          );
         if (Number(year) < 2026 || (Number(year) === 2026 && Number(month) < 6))
-          throw new Error(payrollText("UAE payroll is supported from June 2026 onward."));
+          throw new PayrollValidationError(
+            payrollText("UAE payroll is supported from June 2026 onward."),
+          );
         assertUaeFormValues(uaeInputs);
       }
       await apiPost("/global/payroll-runs", {

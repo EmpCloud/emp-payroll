@@ -13,7 +13,7 @@ Completed changes:
 - Translated shared empty states, picker prompts, and session-expiry messages locally. Reused existing translations where the English source matched.
 - Localized legacy enum displays in employee/payroll detail screens and kept action-specific localized error fallbacks for unknown service prose.
 
-The `payrollCopy` namespace contains 1,187 active source keys, alongside existing page translations and 211 Exit Management keys. Completed 1,018 locally authored translation groups across Spanish, German, French, Portuguese, Hindi, Japanese, Chinese, and Arabic. Existing translations were reused where applicable. The catalog explicitly records intentionally preserved names, addresses, acronyms, technical values, and fixed import schemas.
+The `payrollCopy` namespace contains 1,188 active source keys, alongside existing page translations and 211 Exit Management keys. Completed 1,019 locally authored translation groups across Spanish, German, French, Portuguese, Hindi, Japanese, Chinese, and Arabic. Existing translations were reused where applicable. The catalog explicitly records intentionally preserved names, addresses, acronyms, technical values, and fixed import schemas.
 
 Translation work stayed entirely local, as requested. No text from this audit was sent to a public translation endpoint. The external-service helper was removed.
 
@@ -44,3 +44,5 @@ The follow-up functionality review compared 182 API calls against `main` and fou
 The review corrected three badge variants to retain raw status codes while translating only their visible labels. The source audit now rejects dedicated copy translators inside raw control contracts and API request arguments. Backend-provided document/status data, form names, option values, calculations, and imported schema names remain separate from translated presentation text.
 
 Runtime names, notes, custom labels, server-provided warnings, and fixed import/filing schemas remain as supplied. Backend-generated PDF/email translations and native-language editorial review are outside this client-code verification.
+
+PR #448 review follow-up: application-authored, already-localized validation errors use `PayrollValidationError`, so the global UAE payroll handler retains the specific missing-legal-name or unsupported-period explanation. Unknown client/service errors still receive the existing localized fallback. The employee-details PT state override now translates `Use org default`, while recorded state codes remain unchanged. Six error-helper unit regressions and nine-language browser checks cover the specific validation, draft preservation, absence of create requests on failure, translated PT fallback, and preservation of saved state codes.

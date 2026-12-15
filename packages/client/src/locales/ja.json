@@ -3809,6 +3809,7 @@
     "Uptime": "稼働時間",
     "Use default (no rounding)": "既定値を使用（丸めなし）",
     "Use existing membership rules": "既存の加入規則を使用",
+    "Use org default": "組織の既定値を使用",
     "Use reviewed contribution amounts for a specific month": "特定の月の確認済み拠出額を使用",
     "Use statutory ceiling (currently ₹25,000)": "法定上限を使用（現在 ₹25,000）",
     "Use the authority’s registered contribution salary and applicable salary year. This is not prorated earned pay.": "当局に登録された拠出対象給与と適用給与年度を使用してください。日割りの実支給給与ではありません。",

@@ -172,6 +172,65 @@ for (const code of languages) {
   });
 }
 
+for (const code of languages) {
+  test(`${code}: UAE creation preserves the specific translated legal-name validation`, async ({
+    page,
+  }) => {
+    await setup(page, code);
+    let creates = 0;
+    await page.route("**/api/v1/global/countries", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: [{ id: "ae", code: "AE", name: "United Arab Emirates", currency: "AED" }],
+        },
+      }),
+    );
+    await page.route("**/api/v1/global/payroll-runs", async (route) => {
+      if (route.request().method() === "POST") creates++;
+      await route.fulfill({ json: { success: true, data: [] } });
+    });
+    const copy = dictionary(code);
+    await page.goto("/global-payroll/runs");
+    await page.getByRole("button", { name: copy.payrollRuns.createRun, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("#global-payroll-country").selectOption("ae");
+    await dialog
+      .getByLabel(copy.payrollCopy["Employer address"], { exact: true })
+      .fill("Original draft address");
+    await dialog.getByRole("button", { name: copy.payrollRuns.createRun, exact: true }).click();
+    await expect(
+      page.getByText(copy.payrollCopy["Enter the employer’s legal name for payslips."], {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByText(copy.payrollRuns.createFailed, { exact: true })).toHaveCount(0);
+    await expect(
+      dialog.getByLabel(copy.payrollCopy["Employer address"], { exact: true }),
+    ).toHaveValue("Original draft address");
+    await expect(dialog).toBeVisible();
+    expect(creates).toBe(0);
+  });
+
+  test(`${code}: the PT override translates its empty fallback and preserves a saved state code`, async ({
+    page,
+  }) => {
+    await setup(page, code);
+    await page.goto("/employees/e1");
+    const copy = dictionary(code).payrollCopy;
+    const row = page
+      .locator("main dt")
+      .filter({ hasText: copy["State (PT override)"] })
+      .locator("..");
+    await expect(row.locator("dd")).toHaveText(copy["Use org default"]);
+    await page.route("**/api/v1/employees/e1", (route) =>
+      route.fulfill({ json: { success: true, data: { ...employee, tax_info: { state: "KA" } } } }),
+    );
+    await page.reload();
+    await expect(row.locator("dd")).toHaveText("KA");
+  });
+}
+
 test("Spanish employee details preserve saved data and localize amounts", async ({ page }) => {
   await setup(page);
   await page.goto("/employees/e1");
