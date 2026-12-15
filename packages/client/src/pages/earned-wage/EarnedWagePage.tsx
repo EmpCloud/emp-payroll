@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -120,7 +121,7 @@ export function EarnedWagePage() {
       ]);
       filterAndScroll("pending");
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("earnedWagePage.messages.submitFailed"));
+      toast.error(payrollError(err, t("earnedWagePage.messages.submitFailed")));
     } finally {
       setSaving(false);
     }
@@ -133,7 +134,7 @@ export function EarnedWagePage() {
       qc.invalidateQueries({ queryKey: ["ewa-requests"] });
       qc.invalidateQueries({ queryKey: ["ewa-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("earnedWagePage.messages.approveFailed"));
+      toast.error(payrollError(err, t("earnedWagePage.messages.approveFailed")));
     }
   }
 
@@ -145,7 +146,7 @@ export function EarnedWagePage() {
       qc.invalidateQueries({ queryKey: ["ewa-requests"] });
       qc.invalidateQueries({ queryKey: ["ewa-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("earnedWagePage.messages.rejectFailed"));
+      toast.error(payrollError(err, t("earnedWagePage.messages.rejectFailed")));
     }
   }
 
@@ -169,9 +170,7 @@ export function EarnedWagePage() {
       setShowSettings(false);
       qc.invalidateQueries({ queryKey: ["ewa-settings"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("earnedWagePage.messages.settingsSaveFailed"),
-      );
+      toast.error(payrollError(err, t("earnedWagePage.messages.settingsSaveFailed")));
     } finally {
       setSaving(false);
     }

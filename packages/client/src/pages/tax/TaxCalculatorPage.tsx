@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollLocale, payrollError } from "@/lib/payroll-copy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
@@ -369,7 +370,7 @@ export function TaxCalculatorPage() {
       value: Number(result.healthAndEducationCess || 0),
     });
     return rows;
-  }, [result, t]);
+  }, [result, t, payrollLocale()]);
 
   // Client-side validation hints (no backend) — PAN format, 80C / NPS caps, HRA.
   const validations = useMemo(() => {
@@ -399,7 +400,7 @@ export function TaxCalculatorPage() {
         });
     }
     return out;
-  }, [inputs, t]);
+  }, [inputs, t, payrollLocale()]);
 
   // Tax-saving suggestion (old regime) — unused 80C headroom × marginal rate.
   const savingSuggestion = useMemo(() => {
@@ -412,7 +413,7 @@ export function TaxCalculatorPage() {
     const ti = Number(result?.taxableIncome || 0);
     const rate = ti > 1500000 ? 0.3 : ti > 1000000 ? 0.2 : ti > 500000 ? 0.2 : 0.05;
     return { headroom, saving: Math.round(headroom * rate * 1.04) };
-  }, [inputs, result]);
+  }, [inputs, result, payrollLocale()]);
 
   // Comparison verdict — which regime wins and by how much.
   const compareVerdict = useMemo(() => {
@@ -425,7 +426,7 @@ export function TaxCalculatorPage() {
       best: newTax <= oldTax ? "new" : "old",
       saving: Math.abs(newTax - oldTax),
     };
-  }, [compareResults]);
+  }, [compareResults, payrollLocale()]);
 
   return (
     <div className="space-y-6">
@@ -688,7 +689,7 @@ export function TaxCalculatorPage() {
                   type="text"
                   value={inputs.pan}
                   onChange={(e) => setInputs({ ...inputs, pan: e.target.value.toUpperCase() })}
-                  placeholder="ABCDE1234F"
+                  placeholder={payrollText("ABCDE1234F")}
                   maxLength={10}
                   className={`${INPUT_CLS} max-w-xs font-mono uppercase tracking-wider`}
                 />
@@ -756,7 +757,7 @@ export function TaxCalculatorPage() {
                           },
                           onError: (err: any) =>
                             toast.error(
-                              err?.message || t("taxCalculator.priorEmployer.saveFailed"),
+                              payrollError(err, t("taxCalculator.priorEmployer.saveFailed")),
                             ),
                         },
                       )
@@ -1119,6 +1120,7 @@ function NumberField({
   value: number;
   onChange: (v: number) => void;
 }) {
+  usePayrollLanguage();
   return (
     <label className="block">
       <span className={LABEL_CLS}>{label}</span>
@@ -1149,6 +1151,7 @@ function SummaryStat({
   value: number;
   accent?: "brand" | "orange";
 }) {
+  usePayrollLanguage();
   // Stick with classes globals.css overrides know about; orange is left as-is
   // since it never appears on dark surfaces (rendered inside the card body).
   const bg =

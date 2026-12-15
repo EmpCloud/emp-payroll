@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -339,7 +340,7 @@ export function SalaryStructuresPage() {
       qc.invalidateQueries({ queryKey: ["salary-structures"] });
       qc.invalidateQueries({ queryKey: ["structure-components"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("salaryStructures.saveFailed"));
+      toast.error(payrollError(err, t("salaryStructures.saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -355,7 +356,7 @@ export function SalaryStructuresPage() {
       qc.invalidateQueries({ queryKey: ["structure-components"] });
       setDeleteTarget(null);
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("salaryStructures.deleteFailed"));
+      toast.error(payrollError(err, t("salaryStructures.deleteFailed")));
     } finally {
       setDeleting(null);
     }
@@ -370,7 +371,7 @@ export function SalaryStructuresPage() {
       qc.invalidateQueries({ queryKey: ["salary-structures"] });
       qc.invalidateQueries({ queryKey: ["structure-components"] });
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || t("salaryStructures.duplicateFailed"));
+      toast.error(payrollError(err, t("salaryStructures.duplicateFailed")));
     }
   }
 

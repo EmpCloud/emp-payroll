@@ -1,3 +1,4 @@
+import { payrollText, payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -84,7 +85,7 @@ export function GLAccountingPage() {
       setShowCreateMapping(false);
       qc.invalidateQueries({ queryKey: ["gl-mappings"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("glAccountingPage.messages.failed"));
+      toast.error(payrollError(err, t("glAccountingPage.messages.failed")));
     } finally {
       setCreating(false);
     }
@@ -102,7 +103,7 @@ export function GLAccountingPage() {
       setShowGenerateJournal(false);
       qc.invalidateQueries({ queryKey: ["gl-journals"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("glAccountingPage.messages.failed"));
+      toast.error(payrollError(err, t("glAccountingPage.messages.failed")));
     } finally {
       setCreating(false);
     }
@@ -114,7 +115,7 @@ export function GLAccountingPage() {
       toast.success(t("glAccountingPage.messages.mappingDeleted"));
       qc.invalidateQueries({ queryKey: ["gl-mappings"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("glAccountingPage.messages.failed"));
+      toast.error(payrollError(err, t("glAccountingPage.messages.failed")));
     }
   }
 
@@ -204,7 +205,7 @@ export function GLAccountingPage() {
             onClick={() => exportJournal(r.id, "tally")}
             title={t("glAccountingPage.exports.tallyTitle")}
           >
-            <Download className="mr-1 h-3 w-3" /> Tally
+            <Download className="mr-1 h-3 w-3" /> {payrollText("Tally")}
           </Button>
           <Button
             variant="ghost"
@@ -220,7 +221,7 @@ export function GLAccountingPage() {
             onClick={() => exportJournal(r.id, "zoho")}
             title={t("glAccountingPage.exports.zohoTitle")}
           >
-            Zoho
+            {payrollText("Zoho")}
           </Button>
         </div>
       ),

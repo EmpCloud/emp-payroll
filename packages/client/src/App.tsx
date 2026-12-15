@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -36,6 +37,7 @@ const queryClient = new QueryClient({
 });
 
 function PageLoader() {
+  usePayrollLanguage();
   return (
     <div className="flex h-64 items-center justify-center">
       <Loader2 className="text-brand-600 h-8 w-8 animate-spin" />
@@ -46,6 +48,7 @@ function PageLoader() {
 const ADMIN_ROLES = ["org_admin", "hr_admin", "hr_manager"];
 
 function RoleRedirect() {
+  usePayrollLanguage();
   const user = getUser();
   if (!user) return <Navigate to="/login" replace />;
   if (ADMIN_ROLES.includes(user.role)) {
@@ -55,6 +58,7 @@ function RoleRedirect() {
 }
 
 function AdminGuard({ children }: { children: React.ReactNode }) {
+  usePayrollLanguage();
   const user = getUser();
   if (!user) return <Navigate to="/login" replace />;
   if (!ADMIN_ROLES.includes(user.role)) {
@@ -64,12 +68,14 @@ function AdminGuard({ children }: { children: React.ReactNode }) {
 }
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
+  usePayrollLanguage();
   const user = getUser();
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
 function SSOGate({ children }: { children: React.ReactNode }) {
+  usePayrollLanguage();
   const [ssoToken] = useState(() => extractSSOToken());
   const [ready, setReady] = useState(!ssoToken);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +105,7 @@ function SSOGate({ children }: { children: React.ReactNode }) {
       } catch (err: any) {
         if (cancelled) return;
         console.error("SSO exchange failed:", err);
-        setError("SSO login failed. Please try logging in manually.");
+        setError(payrollText("SSO login failed. Please try logging in manually."));
         setReady(true);
       }
     })();
@@ -116,7 +122,7 @@ function SSOGate({ children }: { children: React.ReactNode }) {
         <div className="text-center">
           <p className="mb-4 text-red-600">{error}</p>
           <a href="/login" className="text-brand-600 underline">
-            Go to login
+            {payrollText("Go to login")}
           </a>
         </div>
       </div>
@@ -126,6 +132,7 @@ function SSOGate({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  usePayrollLanguage();
   return (
     <ErrorBoundary>
       <ThemeProvider>

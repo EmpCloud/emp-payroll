@@ -1,3 +1,4 @@
+import { payrollText } from "@/lib/payroll-copy";
 import { useRef, useState } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -274,7 +275,9 @@ export function MyDeclarationsPage() {
 
     if (Object.keys(wizardErrors).length > 0) {
       const firstKey = Object.keys(wizardErrors)[0];
-      toast.error(`${firstKey}: ${wizardErrors[firstKey]}`);
+      toast.error(
+        payrollText("{{value0}}: {{value1}}", { value0: firstKey, value1: wizardErrors[firstKey] }),
+      );
       return;
     }
     if (decs.length === 0) {

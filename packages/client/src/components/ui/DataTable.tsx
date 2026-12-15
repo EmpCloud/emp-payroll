@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -33,13 +34,14 @@ export function DataTable<T extends Record<string, any>>({
   columns,
   data,
   onRowClick,
-  emptyMessage = "No data found",
+  emptyMessage = payrollText("No data found"),
   pageSize = 10,
   serverTotal,
   serverPage,
   onPageChange,
   paginated = true,
 }: DataTableProps<T>) {
+  usePayrollLanguage();
   const [localPage, setLocalPage] = useState(1);
 
   // Reset to page 1 when data changes (e.g., after search/filter)
@@ -123,8 +125,11 @@ export function DataTable<T extends Record<string, any>>({
       {showPagination && (
         <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-6 py-3">
           <p className="text-sm text-gray-500">
-            Showing {(currentPage - 1) * pageSize + 1}–
-            {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
+            {payrollText("Showing {{value0}}–{{value1}} of {{value2}}", {
+              value0: (currentPage - 1) * pageSize + 1,
+              value1: Math.min(currentPage * pageSize, totalItems),
+              value2: totalItems,
+            })}
           </p>
           <div className="flex items-center gap-1">
             <button

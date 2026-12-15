@@ -1,3 +1,4 @@
+import { payrollText } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,8 @@ export async function loadMonthlyAttendance(month: number, year: number) {
     "/attendance/summary/bulk",
     { month, year },
   );
-  if (!result.data) throw new Error("Could not load the monthly payroll attendance summary.");
+  if (!result.data)
+    throw new Error(payrollText("Could not load the monthly payroll attendance summary."));
   return result.data;
 }
 

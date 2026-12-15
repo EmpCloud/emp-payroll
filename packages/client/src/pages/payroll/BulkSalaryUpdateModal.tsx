@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollLocale } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -8,7 +9,7 @@ import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
+  return new Intl.NumberFormat(payrollLocale(), {
     style: "currency",
     currency: "INR",
     minimumFractionDigits: 0,
@@ -29,6 +30,7 @@ export function BulkSalaryUpdateModal({
   employeeIds,
   employeeNames,
 }: BulkSalaryUpdateModalProps) {
+  usePayrollLanguage();
   const { data: structRes } = useSalaryStructures();
   const { mutate: bulkAssign, isPending } = useBulkAssignSalary();
 
@@ -54,14 +56,14 @@ export function BulkSalaryUpdateModal({
     e.preventDefault();
 
     if (!structureId) {
-      toast.error("Please select a salary structure");
+      toast.error(payrollText("Please select a salary structure"));
       return;
     }
 
     // #360 — Effective From cannot be a past date.
     const todayStr = new Date().toISOString().slice(0, 10);
     if (effectiveFrom < todayStr) {
-      toast.error("Effective From date cannot be in the past.");
+      toast.error(payrollText("Effective From date cannot be in the past."));
       return;
     }
 
@@ -70,7 +72,7 @@ export function BulkSalaryUpdateModal({
       .map((id) => ({ employeeId: id, ctc: ctcMap[id] }));
 
     if (assignments.length === 0) {
-      toast.error("Please enter CTC for at least one employee");
+      toast.error(payrollText("Please enter CTC for at least one employee"));
       return;
     }
 
@@ -84,9 +86,16 @@ export function BulkSalaryUpdateModal({
         onSuccess: (res: any) => {
           const { updated, failed } = res.data;
           if (failed === 0) {
-            toast.success(`Updated salary for ${updated} employee(s)`);
+            toast.success(
+              payrollText("Updated salary for {{value0}} employee(s)", { value0: updated }),
+            );
           } else {
-            toast.success(`Updated ${updated} employee(s), ${failed} failed`);
+            toast.success(
+              payrollText("Updated {{value0}} employee(s), {{value1}} failed", {
+                value0: updated,
+                value1: failed,
+              }),
+            );
           }
           onClose();
           setCtcMap(Object.fromEntries(employeeIds.map((id) => [id, 0])));
@@ -100,12 +109,17 @@ export function BulkSalaryUpdateModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Bulk Update Salary" className="max-w-3xl">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={payrollText("Bulk Update Salary")}
+      className="max-w-3xl"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             id="structure"
-            label="Salary Structure"
+            label={payrollText("Salary Structure")}
             value={structureId}
             onChange={(e) => setStructureId(e.target.value)}
             options={structures.map((s: any) => ({ value: s.id, label: s.name }))}
@@ -113,7 +127,7 @@ export function BulkSalaryUpdateModal({
           />
           <Input
             id="effectiveFrom"
-            label="Effective From"
+            label={payrollText("Effective From")}
             type="date"
             value={effectiveFrom}
             min={new Date().toISOString().slice(0, 10)}
@@ -126,9 +140,15 @@ export function BulkSalaryUpdateModal({
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left font-semibold text-gray-700">Employee</th>
-                <th className="px-4 py-3 text-right font-semibold text-gray-700">Annual CTC (₹)</th>
-                <th className="px-4 py-3 text-right font-semibold text-gray-700">Monthly Gross</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">
+                  {payrollText("Employee")}
+                </th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-700">
+                  {payrollText("Annual CTC (₹)")}
+                </th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-700">
+                  {payrollText("Monthly Gross")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -161,7 +181,7 @@ export function BulkSalaryUpdateModal({
 
         <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
           <Button variant="outline" type="button" onClick={onClose}>
-            Cancel
+            {payrollText("Cancel")}
           </Button>
           <Button
             type="submit"
@@ -169,7 +189,8 @@ export function BulkSalaryUpdateModal({
             className="flex items-center gap-2"
           >
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Update {employeeIds.length} Employee(s)
+            {payrollText("Update")}
+            {employeeIds.length} {payrollText("Employee(s)")}
           </Button>
         </div>
       </form>

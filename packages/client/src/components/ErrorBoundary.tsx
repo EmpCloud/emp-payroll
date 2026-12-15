@@ -1,3 +1,4 @@
+import { payrollText } from "@/lib/payroll-copy";
 import { ReactNode, Component, ReactElement } from "react";
 
 interface Props {
@@ -27,7 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <h2 className="mb-2 font-semibold text-red-800">Error</h2>
+          <h2 className="mb-2 font-semibold text-red-800">{payrollText("Error")}</h2>
           <pre className="max-h-96 overflow-auto rounded border border-red-200 bg-white p-2 text-xs text-red-700">
             {this.state.error?.message}
             {"\n\n"}

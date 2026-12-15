@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
@@ -267,7 +268,7 @@ export function MyProfilePage() {
               setBankReqOpen(false);
               qc.invalidateQueries({ queryKey: ["my-bank-requests"] });
             } catch (err: any) {
-              toast.error(err.response?.data?.error?.message || t("myProfile.bankModal.failure"));
+              toast.error(payrollError(err, t("myProfile.bankModal.failure")));
             } finally {
               setBankReqLoading(false);
             }
@@ -360,9 +361,7 @@ export function MyProfilePage() {
               toast.success(t("myProfile.passwordModal.success"));
               setPwOpen(false);
             } catch (err: any) {
-              toast.error(
-                err.response?.data?.error?.message || t("myProfile.passwordModal.failure"),
-              );
+              toast.error(payrollError(err, t("myProfile.passwordModal.failure")));
             } finally {
               setPwLoading(false);
             }

@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -11,13 +12,34 @@ import { Building2, Users, Wallet, CheckCircle2, ArrowRight, ArrowLeft } from "l
 import toast from "react-hot-toast";
 
 const STEPS = [
-  { icon: Building2, label: "Organization" },
-  { icon: Wallet, label: "Salary Structure" },
-  { icon: Users, label: "First Employee" },
-  { icon: CheckCircle2, label: "Done" },
+  {
+    icon: Building2,
+    get label() {
+      return payrollText("Organization");
+    },
+  },
+  {
+    icon: Wallet,
+    get label() {
+      return payrollText("Salary Structure");
+    },
+  },
+  {
+    icon: Users,
+    get label() {
+      return payrollText("First Employee");
+    },
+  },
+  {
+    icon: CheckCircle2,
+    get label() {
+      return payrollText("Done");
+    },
+  },
 ];
 
 export function OnboardingPage() {
+  usePayrollLanguage();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -44,10 +66,10 @@ export function OnboardingPage() {
         state: fd.get("state"),
       });
       setOrgId(res.data.id);
-      toast.success("Organization created");
+      toast.success(payrollText("Organization created"));
       setStep(1);
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Failed");
+      toast.error(payrollError(err, payrollText("Failed")));
     } finally {
       setLoading(false);
     }
@@ -94,10 +116,10 @@ export function OnboardingPage() {
         ],
       });
       setStructureId(res.data.id);
-      toast.success("Salary structure created");
+      toast.success(payrollText("Salary structure created"));
       setStep(2);
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Failed");
+      toast.error(payrollError(err, payrollText("Failed")));
     } finally {
       setLoading(false);
     }
@@ -107,8 +129,8 @@ export function OnboardingPage() {
     <div className="min-h-screen bg-gray-50 px-4 py-12 dark:bg-gray-950">
       <div className="mx-auto max-w-2xl">
         <PageHeader
-          title="Setup Your Payroll"
-          description="Let's get your organization ready in 3 easy steps"
+          title={payrollText("Setup Your Payroll")}
+          description={payrollText("Let's get your organization ready in 3 easy steps")}
         />
 
         {/* Stepper */}
@@ -145,69 +167,88 @@ export function OnboardingPage() {
         {step === 0 && (
           <Card>
             <CardContent className="py-6">
-              <h3 className="mb-4 text-lg font-semibold">Organization Details</h3>
+              <h3 className="mb-4 text-lg font-semibold">{payrollText("Organization Details")}</h3>
               <form onSubmit={createOrg} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <Input
                     id="name"
                     name="name"
-                    label="Company Name"
-                    placeholder="TechNova Solutions"
+                    label={payrollText("Company Name")}
+                    placeholder={payrollText("TechNova Solutions")}
                     required
                   />
                   <Input
                     id="legalName"
                     name="legalName"
-                    label="Legal Name"
-                    placeholder="TechNova Solutions Pvt. Ltd."
+                    label={payrollText("Legal Name")}
+                    placeholder={payrollText("TechNova Solutions Pvt. Ltd.")}
                     required
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-4">
-                  <Input id="pan" name="pan" label="PAN" placeholder="AABCT1234F" required />
-                  <Input id="tan" name="tan" label="TAN" placeholder="BLRT12345A" required />
+                  <Input
+                    id="pan"
+                    name="pan"
+                    label="PAN"
+                    placeholder={payrollText("AABCT1234F")}
+                    required
+                  />
+                  <Input
+                    id="tan"
+                    name="tan"
+                    label="TAN"
+                    placeholder={payrollText("BLRT12345A")}
+                    required
+                  />
                   <Input
                     id="gstin"
                     name="gstin"
-                    label="GSTIN (optional)"
-                    placeholder="29AABCT1234F1ZP"
+                    label={payrollText("GSTIN (optional)")}
+                    placeholder={payrollText("29AABCT1234F1ZP")}
                   />
                 </div>
                 <Input
                   id="address"
                   name="address"
-                  label="Address"
-                  placeholder="42, HSR Layout"
+                  label={payrollText("Address")}
+                  placeholder={payrollText("42, HSR Layout")}
                   required
                 />
                 <div className="grid grid-cols-3 gap-4">
-                  <Input id="city" name="city" label="City" placeholder="Bengaluru" required />
+                  <Input
+                    id="city"
+                    name="city"
+                    label={payrollText("City")}
+                    placeholder={payrollText("Bengaluru")}
+                    required
+                  />
                   <SelectField
                     id="state"
                     name="state"
-                    label="State"
+                    label={payrollText("State")}
                     options={[
-                      { value: "KA", label: "Karnataka" },
-                      { value: "MH", label: "Maharashtra" },
-                      { value: "TN", label: "Tamil Nadu" },
-                      { value: "DL", label: "Delhi" },
-                      { value: "TS", label: "Telangana" },
-                      { value: "GJ", label: "Gujarat" },
-                      { value: "WB", label: "West Bengal" },
-                      { value: "UP", label: "Uttar Pradesh" },
+                      { value: "KA", label: payrollText("Karnataka") },
+                      { value: "MH", label: payrollText("Maharashtra") },
+                      { value: "TN", label: payrollText("Tamil Nadu") },
+                      { value: "DL", label: payrollText("Delhi") },
+                      { value: "TS", label: payrollText("Telangana") },
+                      { value: "GJ", label: payrollText("Gujarat") },
+                      { value: "WB", label: payrollText("West Bengal") },
+                      { value: "UP", label: payrollText("Uttar Pradesh") },
                     ]}
                   />
                   <Input
                     id="pincode"
                     name="pincode"
-                    label="Pincode"
+                    label={payrollText("Pincode")}
                     placeholder="560102"
                     required
                   />
                 </div>
                 <div className="flex justify-end">
                   <Button type="submit" loading={loading}>
-                    Next <ArrowRight className="h-4 w-4" />
+                    {payrollText("Next")}
+                    <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </form>
@@ -219,25 +260,28 @@ export function OnboardingPage() {
         {step === 1 && (
           <Card>
             <CardContent className="py-6">
-              <h3 className="mb-4 text-lg font-semibold">Default Salary Structure</h3>
+              <h3 className="mb-4 text-lg font-semibold">
+                {payrollText("Default Salary Structure")}
+              </h3>
               <p className="mb-4 text-sm text-gray-500">
-                We'll create a standard Indian CTC structure with Basic (40%), HRA (50% of Basic),
-                and Special Allowance.
+                {payrollText(
+                  "We'll create a standard Indian CTC structure with Basic (40%), HRA (50% of Basic), and Special Allowance.",
+                )}
               </p>
               <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <table className="w-full text-sm">
                   <tbody>
                     <tr>
-                      <td className="py-1 text-gray-500">Basic Salary</td>
-                      <td className="py-1 text-right">40% of CTC</td>
+                      <td className="py-1 text-gray-500">{payrollText("Basic Salary")}</td>
+                      <td className="py-1 text-right">{payrollText("40% of CTC")}</td>
                     </tr>
                     <tr>
                       <td className="py-1 text-gray-500">HRA</td>
-                      <td className="py-1 text-right">50% of Basic</td>
+                      <td className="py-1 text-right">{payrollText("50% of Basic")}</td>
                     </tr>
                     <tr>
-                      <td className="py-1 text-gray-500">Special Allowance</td>
-                      <td className="py-1 text-right">Balance</td>
+                      <td className="py-1 text-gray-500">{payrollText("Special Allowance")}</td>
+                      <td className="py-1 text-right">{payrollText("Balance")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -245,10 +289,11 @@ export function OnboardingPage() {
               <form onSubmit={createStructure}>
                 <div className="flex justify-between">
                   <Button variant="outline" type="button" onClick={() => setStep(0)}>
-                    <ArrowLeft className="h-4 w-4" /> Back
+                    <ArrowLeft className="h-4 w-4" /> {payrollText("Back")}
                   </Button>
                   <Button type="submit" loading={loading}>
-                    Create & Next <ArrowRight className="h-4 w-4" />
+                    {payrollText("Create & Next")}
+                    <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </form>
@@ -260,24 +305,26 @@ export function OnboardingPage() {
         {step === 2 && (
           <Card>
             <CardContent className="py-6">
-              <h3 className="mb-4 text-lg font-semibold">Add Employees</h3>
+              <h3 className="mb-4 text-lg font-semibold">{payrollText("Add Employees")}</h3>
               <p className="mb-6 text-sm text-gray-500">
-                You can add employees now or skip and do it later from the Employees page.
+                {payrollText(
+                  "You can add employees now or skip and do it later from the Employees page.",
+                )}
               </p>
               <div className="flex justify-between">
                 <Button variant="outline" onClick={() => setStep(1)}>
-                  <ArrowLeft className="h-4 w-4" /> Back
+                  <ArrowLeft className="h-4 w-4" /> {payrollText("Back")}
                 </Button>
                 <div className="flex gap-3">
                   <Button variant="outline" onClick={() => setStep(3)}>
-                    Skip for now
+                    {payrollText("Skip for now")}
                   </Button>
                   <Button
                     onClick={() => {
                       navigate("/employees/new");
                     }}
                   >
-                    <Users className="h-4 w-4" /> Add First Employee
+                    <Users className="h-4 w-4" /> {payrollText("Add First Employee")}
                   </Button>
                 </div>
               </div>
@@ -290,13 +337,17 @@ export function OnboardingPage() {
           <Card>
             <CardContent className="py-12 text-center">
               <CheckCircle2 className="mx-auto h-16 w-16 text-green-500" />
-              <h3 className="mt-4 text-xl font-bold text-gray-900">You're all set!</h3>
+              <h3 className="mt-4 text-xl font-bold text-gray-900">
+                {payrollText("You're all set!")}
+              </h3>
               <p className="mt-2 text-gray-500">
-                Your organization is ready. Start by adding employees and running your first
-                payroll.
+                {payrollText(
+                  "Your organization is ready. Start by adding employees and running your first payroll.",
+                )}
               </p>
               <Button className="mt-6" onClick={() => navigate("/dashboard")}>
-                Go to Dashboard <ArrowRight className="h-4 w-4" />
+                {payrollText("Go to Dashboard")}
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </CardContent>
           </Card>

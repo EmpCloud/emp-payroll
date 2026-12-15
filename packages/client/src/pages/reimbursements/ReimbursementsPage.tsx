@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
@@ -125,7 +126,7 @@ export function ReimbursementsPage() {
       qc.invalidateQueries({ queryKey: ["reimbursements"] });
       qc.invalidateQueries({ queryKey: ["reimbursements-summary"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("reimbursementsPage.messages.failed"));
+      toast.error(payrollError(err, t("reimbursementsPage.messages.failed")));
     }
   }
 
@@ -253,11 +254,7 @@ export function ReimbursementsPage() {
       setEditClaim(null);
       qc.invalidateQueries({ queryKey: ["reimbursements"] });
     } catch (err: any) {
-      toast.error(
-        err?.response?.data?.error?.message ||
-          err?.message ||
-          t("reimbursementsPage.messages.updateFailed"),
-      );
+      toast.error(payrollError(err, t("reimbursementsPage.messages.updateFailed")));
     } finally {
       setEditing(false);
     }
@@ -296,11 +293,7 @@ export function ReimbursementsPage() {
       setDeleteTarget(null);
       qc.invalidateQueries({ queryKey: ["reimbursements"] });
     } catch (err: any) {
-      toast.error(
-        err?.response?.data?.error?.message ||
-          err?.message ||
-          t("reimbursementsPage.messages.deleteFailed"),
-      );
+      toast.error(payrollError(err, t("reimbursementsPage.messages.deleteFailed")));
     } finally {
       setDeleting(false);
     }
@@ -334,11 +327,7 @@ export function ReimbursementsPage() {
       setAddOpen(false);
       qc.invalidateQueries({ queryKey: ["reimbursements"] });
     } catch (err: any) {
-      toast.error(
-        err?.response?.data?.error?.message ||
-          err?.message ||
-          t("reimbursementsPage.messages.fileFailed"),
-      );
+      toast.error(payrollError(err, t("reimbursementsPage.messages.fileFailed")));
     } finally {
       setSubmittingAdd(false);
     }
@@ -360,9 +349,7 @@ export function ReimbursementsPage() {
       qc.invalidateQueries({ queryKey: ["reimbursements-summary"] });
       setPayClaim(null);
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("reimbursementsPage.messages.markPaidFailed"),
-      );
+      toast.error(payrollError(err, t("reimbursementsPage.messages.markPaidFailed")));
     } finally {
       setPaying(false);
     }

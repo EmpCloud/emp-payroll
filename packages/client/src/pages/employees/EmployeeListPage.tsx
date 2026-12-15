@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,10 +86,12 @@ export function EmployeeListPage() {
       qc.invalidateQueries({ queryKey: ["bank-update-requests"] });
     } catch (err: any) {
       toast.error(
-        err.response?.data?.error?.message ||
+        payrollError(
+          err,
           t("employeeList.actionFailed", {
             action: t(`employeeList.${action}`),
           }),
+        ),
       );
     }
   }

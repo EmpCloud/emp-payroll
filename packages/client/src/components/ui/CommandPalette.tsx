@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiGet } from "@/api/client";
@@ -27,6 +28,7 @@ interface CommandItem {
 }
 
 export function CommandPalette() {
+  usePayrollLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
@@ -77,194 +79,194 @@ export function CommandPalette() {
       ? [
           {
             id: "dashboard",
-            label: "Dashboard",
+            label: payrollText("Dashboard"),
             icon: LayoutDashboard,
             action: () => go("/dashboard"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "employees",
-            label: "Employees",
+            label: payrollText("Employees"),
             icon: Users,
             action: () => go("/employees"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "add-employee",
-            label: "Add Employee",
+            label: payrollText("Add Employee"),
             icon: Users,
             action: () => go("/employees/new"),
-            category: "Actions",
+            category: payrollText("Actions"),
           },
           {
             id: "salary-structures",
-            label: "Salary Structures",
+            label: payrollText("Salary Structures"),
             icon: Wallet,
             action: () => go("/payroll/structures"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "payroll-runs",
-            label: "Payroll Runs",
+            label: payrollText("Payroll Runs"),
             icon: Play,
             action: () => go("/payroll/runs"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "payroll-analytics",
-            label: "Payroll Analytics",
+            label: payrollText("Payroll Analytics"),
             icon: Play,
             action: () => go("/payroll/analytics"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "payslips",
-            label: "Payslips",
+            label: payrollText("Payslips"),
             icon: FileText,
             action: () => go("/payslips"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "tax",
-            label: "Tax Overview",
+            label: payrollText("Tax Overview"),
             icon: Calculator,
             action: () => go("/tax"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "tax-calculator",
-            label: "Tax Calculator",
+            label: payrollText("Tax Calculator"),
             icon: Calculator,
             action: () => go("/tax/calculator"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "tax-declarations",
-            label: "Tax Declarations",
+            label: payrollText("Tax Declarations"),
             icon: FileText,
             action: () => go("/tax/declarations"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "attendance",
-            label: "Attendance",
+            label: payrollText("Attendance"),
             icon: CalendarDays,
             action: () => go("/attendance"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "departments",
-            label: "Departments",
+            label: payrollText("Departments"),
             icon: Users,
             action: () => go("/departments"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "org-chart",
-            label: "Org Chart",
+            label: payrollText("Org Chart"),
             icon: Users,
             action: () => go("/employees/org-chart"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "reimbursements",
-            label: "Reimbursements",
+            label: payrollText("Reimbursements"),
             icon: FileText,
             action: () => go("/reimbursements"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "loans",
-            label: "Loans & Advances",
+            label: payrollText("Loans & Advances"),
             icon: Wallet,
             action: () => go("/loans"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "benefits",
-            label: "Benefits",
+            label: payrollText("Benefits"),
             icon: Wallet,
             action: () => go("/benefits"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "holidays",
-            label: "Holidays",
+            label: payrollText("Holidays"),
             icon: CalendarDays,
             action: () => go("/holidays"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "announcements",
-            label: "Announcements",
+            label: payrollText("Announcements"),
             icon: FileText,
             action: () => go("/announcements"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "reports",
-            label: "Reports",
+            label: payrollText("Reports"),
             icon: FileText,
             action: () => go("/reports"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "global-payroll",
-            label: "Global Payroll",
+            label: payrollText("Global Payroll"),
             icon: Wallet,
             action: () => go("/global-payroll"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "settings",
-            label: "Settings",
+            label: payrollText("Settings"),
             icon: Settings,
             action: () => go("/settings"),
-            category: "Pages",
+            category: payrollText("Pages"),
           },
           {
             id: "run-payroll",
-            label: "New Payroll Run",
+            label: payrollText("New Payroll Run"),
             icon: Play,
             action: () => go("/payroll/runs"),
-            category: "Actions",
+            category: payrollText("Actions"),
           },
         ]
       : []),
     {
       id: "my-dashboard",
-      label: "My Dashboard",
+      label: payrollText("My Dashboard"),
       icon: LayoutDashboard,
       action: () => go("/my"),
-      category: "Self-Service",
+      category: payrollText("Self-Service"),
     },
     {
       id: "my-payslips",
-      label: "My Payslips",
+      label: payrollText("My Payslips"),
       icon: FileText,
       action: () => go("/my/payslips"),
-      category: "Self-Service",
+      category: payrollText("Self-Service"),
     },
     {
       id: "my-salary",
-      label: "My Salary",
+      label: payrollText("My Salary"),
       icon: Wallet,
       action: () => go("/my/salary"),
-      category: "Self-Service",
+      category: payrollText("Self-Service"),
     },
     {
       id: "my-tax",
-      label: "My Tax",
+      label: payrollText("My Tax"),
       icon: Calculator,
       action: () => go("/my/tax"),
-      category: "Self-Service",
+      category: payrollText("Self-Service"),
     },
     {
       id: "my-profile",
-      label: "My Profile",
+      label: payrollText("My Profile"),
       icon: User,
       action: () => go("/my/profile"),
-      category: "Self-Service",
+      category: payrollText("Self-Service"),
     },
   ];
 
@@ -285,7 +287,7 @@ export function CommandPalette() {
       sublabel: `${e.employee_code} · ${e.department}`,
       icon: User,
       action: () => go(`/employees/${e.id}`),
-      category: "Employees",
+      category: payrollText("Employees"),
     }));
 
   const q = query.toLowerCase();
@@ -334,7 +336,7 @@ export function CommandPalette() {
                 setSelected(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search pages, employees..."
+              placeholder={payrollText("Search pages, employees...")}
               className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"
             />
             <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-400">
@@ -344,7 +346,9 @@ export function CommandPalette() {
 
           <div className="max-h-80 overflow-y-auto p-2">
             {filtered.length === 0 && (
-              <p className="py-8 text-center text-sm text-gray-400">No results found</p>
+              <p className="py-8 text-center text-sm text-gray-400">
+                {payrollText("No results found")}
+              </p>
             )}
             {Object.entries(categories).map(([category, items]) => (
               <div key={category}>
@@ -381,13 +385,13 @@ export function CommandPalette() {
 
           <div className="border-t border-gray-100 px-4 py-2 text-xs text-gray-400">
             <span className="mr-3">
-              <kbd className="rounded border px-1">↑↓</kbd> navigate
+              <kbd className="rounded border px-1">↑↓</kbd> {payrollText("navigate")}
             </span>
             <span className="mr-3">
-              <kbd className="rounded border px-1">↵</kbd> select
+              <kbd className="rounded border px-1">↵</kbd> {payrollText("select")}
             </span>
             <span>
-              <kbd className="rounded border px-1">esc</kbd> close
+              <kbd className="rounded border px-1">{payrollText("esc")}</kbd> {payrollText("close")}
             </span>
           </div>
         </div>

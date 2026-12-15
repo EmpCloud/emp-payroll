@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { useState, useRef } from "react";
 import { parseSalaryCSV as parseCSV } from "./salary-csv";
 import { Modal } from "./Modal";
@@ -54,6 +55,7 @@ const normalizeHeader = (header: string) => header.toLowerCase().replace(/[\s_-]
 const codeHeaders = ["Employee Code", "Emp Code", "Employee ID"];
 
 export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalProps) {
+  usePayrollLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const preview = rows.slice(0, 5);
@@ -110,17 +112,21 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       } else if (/\.csv$/i.test(selected.name)) {
         parsed = parseCSV(await selected.text());
       } else {
-        throw new Error("Choose an Excel workbook (.xlsx) or CSV file (.csv).");
+        throw new Error(payrollText("Choose an Excel workbook (.xlsx) or CSV file (.csv)."));
       }
-      if (!parsed.length) throw new Error("The file needs at least one employee row.");
+      if (!parsed.length) throw new Error(payrollText("The file needs at least one employee row."));
       const headers = Object.keys(parsed[0]).map(normalizeHeader);
       if (![...codeHeaders, "Email"].some((key) => headers.includes(normalizeHeader(key)))) {
-        throw new Error("Include an Employee Code or Email column to match employees.");
+        throw new Error(
+          payrollText("Include an Employee Code or Email column to match employees."),
+        );
       }
       if (version === readVersion.current) setRows(parsed);
     } catch (err) {
       if (version === readVersion.current) {
-        setFileError(err instanceof Error ? err.message : "Could not read the employee file.");
+        setFileError(
+          err instanceof Error ? err.message : payrollText("Could not read the employee file."),
+        );
       }
     } finally {
       if (version === readVersion.current) setReading(false);
@@ -219,11 +225,14 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       URL.revokeObjectURL(url);
       toast.success(
         employees.length
-          ? `Downloaded ${employees.length} employee${employees.length === 1 ? "" : "s"}`
-          : "No employees yet — downloaded an empty template",
+          ? payrollText("Downloaded {{value0}} employee{{value1}}", {
+              value0: employees.length,
+              value1: employees.length === 1 ? "" : "s",
+            })
+          : payrollText("No employees yet — downloaded an empty template"),
       );
     } catch {
-      toast.error("Could not load employees for the template");
+      toast.error(payrollText("Could not load employees for the template"));
     } finally {
       setDownloading(null);
     }
@@ -249,7 +258,12 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       const s = raw.trim().toLowerCase();
       if (["yes", "y", "true", "1"].includes(s)) return true;
       if (["no", "n", "false", "0"].includes(s)) return false;
-      errors.push(`${field}: "${raw}" is not valid — use Yes or No`);
+      errors.push(
+        payrollText('{{value0}}: "{{value1}}" is not valid — use Yes or No', {
+          value0: field,
+          value1: raw,
+        }),
+      );
       return undefined;
     };
 
@@ -261,11 +275,15 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     const label = empCode || emailCell || "(no key)";
     const key = empCode ? { empCode } : emailCell ? { email: emailCell } : null;
     if (!key) {
-      errors.push("Missing Employee Code and Email — provide at least one to match an employee");
+      errors.push(
+        payrollText("Missing Employee Code and Email — provide at least one to match an employee"),
+      );
       return { key: null, label, payload: null, errors };
     }
     if (emailCell && !EMAIL_RE.test(emailCell)) {
-      errors.push(`Email: "${emailCell}" is not a valid email address`);
+      errors.push(
+        payrollText('Email: "{{value0}}" is not a valid email address', { value0: emailCell }),
+      );
     }
 
     const user: Record<string, any> = {};
@@ -290,15 +308,32 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     if (designation) user.designation = designation;
     if (doj) {
       if (isValidDate(doj)) user.dateOfJoining = doj;
-      else errors.push(`Date of Joining: "${doj}" is not valid — use YYYY-MM-DD (e.g. 2026-04-01)`);
+      else
+        errors.push(
+          payrollText(
+            'Date of Joining: "{{value0}}" is not valid — use YYYY-MM-DD (e.g. 2026-04-01)',
+            { value0: doj },
+          ),
+        );
     }
     if (dob) {
       if (isValidDate(dob)) user.dateOfBirth = dob;
-      else errors.push(`Date of Birth: "${dob}" is not valid — use YYYY-MM-DD (e.g. 1990-01-15)`);
+      else
+        errors.push(
+          payrollText(
+            'Date of Birth: "{{value0}}" is not valid — use YYYY-MM-DD (e.g. 1990-01-15)',
+            { value0: dob },
+          ),
+        );
     }
     if (gender) {
       if (["male", "female", "other"].includes(gender)) user.gender = gender;
-      else errors.push(`Gender: "${gender}" is not valid — use male, female, or other`);
+      else
+        errors.push(
+          payrollText('Gender: "{{value0}}" is not valid — use male, female, or other', {
+            value0: gender,
+          }),
+        );
     }
 
     const taxInfo: Record<string, any> = {};
@@ -311,11 +346,19 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     );
     if (pan) {
       if (PAN_RE.test(pan)) taxInfo.pan = pan;
-      else errors.push(`PAN: "${pan}" is not valid — expected format ABCDE1234F`);
+      else
+        errors.push(
+          payrollText('PAN: "{{value0}}" is not valid — expected format ABCDE1234F', {
+            value0: pan,
+          }),
+        );
     }
     if (regime) {
       if (regime === "old" || regime === "new") taxInfo.regime = regime;
-      else errors.push(`Tax Regime: "${regime}" is not valid — use old or new`);
+      else
+        errors.push(
+          payrollText('Tax Regime: "{{value0}}" is not valid — use old or new', { value0: regime }),
+        );
     }
     if (deductTDS !== undefined) taxInfo.deductTDS = deductTDS;
     if (deductPT !== undefined) taxInfo.deductPT = deductPT;
@@ -330,7 +373,10 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       if (IFSC_RE.test(ifscCode)) bankDetails.ifscCode = ifscCode;
       else
         errors.push(
-          `IFSC: "${ifscCode}" is not valid — expected 11 characters like HDFC0001234 (4 letters + 0 + 6 letters/digits)`,
+          payrollText(
+            'IFSC: "{{value0}}" is not valid — expected 11 characters like HDFC0001234 (4 letters + 0 + 6 letters/digits)',
+            { value0: ifscCode },
+          ),
         );
     }
 
@@ -349,7 +395,12 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     if (pfRate) {
       const n = Number(pfRate);
       if (!Number.isNaN(n) && n >= 0 && n <= 100) pfDetails.contributionRate = n;
-      else errors.push(`PF Rate: "${pfRate}" is not valid — enter a number between 0 and 100`);
+      else
+        errors.push(
+          payrollText('PF Rate: "{{value0}}" is not valid — enter a number between 0 and 100', {
+            value0: pfRate,
+          }),
+        );
     }
     if (pfOptedOut !== undefined) pfDetails.isOptedOut = pfOptedOut;
     const epsMember = parseBool(
@@ -363,7 +414,13 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     ] as const) {
       const value = pick(row, header, field).toLowerCase();
       if (value && (allowed as readonly string[]).includes(value)) pfDetails[field] = value;
-      else if (value) errors.push(`${header}: use ${allowed.join(" or ")}`);
+      else if (value)
+        errors.push(
+          payrollText("{{value0}}: use {{value1}}", {
+            value0: header,
+            value1: allowed.join(" / "),
+          }),
+        );
     }
     for (const [header, field] of [
       ["PF Membership Date", "pfMembershipDate"],
@@ -371,7 +428,8 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     ]) {
       const value = pick(row, header, field);
       if (value && isValidDate(value)) pfDetails[field] = value;
-      else if (value) errors.push(`${header}: use a valid YYYY-MM-DD date`);
+      else if (value)
+        errors.push(payrollText("{{value0}}: use a valid YYYY-MM-DD date", { value0: header }));
     }
     const membershipWages = pick(
       row,
@@ -382,7 +440,7 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
     if (membershipWages) {
       const wages = Number(membershipWages);
       if (Number.isFinite(wages) && wages >= 0) pfDetails.membershipWages = wages;
-      else errors.push("PF Eligibility Review Wages: enter a non-negative amount");
+      else errors.push(payrollText("PF Eligibility Review Wages: enter a non-negative amount"));
     }
 
     const esiDetails: Record<string, any> = {};
@@ -418,7 +476,15 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
       const { payload, label, errors } = rowToUpdate(row);
       if (errors.length > 0) {
         localFailedRows++;
-        errors.forEach((msg) => localErrors.push(`Row ${lineNo} [${label}]: ${msg}`));
+        errors.forEach((msg) =>
+          localErrors.push(
+            payrollText("Row {{row}} [{{key}}]: {{message}}", {
+              row: lineNo,
+              key: label,
+              message: msg,
+            }),
+          ),
+        );
         return;
       }
       // A row with only the key and no editable fields is a no-op — skip it
@@ -436,8 +502,11 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
           ? localErrors
           : [
               skippedNoChange > 0
-                ? `No changes found — ${skippedNoChange} row(s) had only an Employee Code/Email and no fields to update.`
-                : "No data rows found in the file.",
+                ? payrollText(
+                    "No changes found. Rows with only an Employee Code/Email: {{count}}.",
+                    { count: skippedNoChange },
+                  )
+                : payrollText("No data rows found in the file."),
             ];
       setResult({ updated: 0, failed: localFailedRows, errors: errs });
       setImporting(false);
@@ -459,17 +528,19 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
         }
       } catch (err: any) {
         const pending = updates.length - offset - batch.length;
-        const message = err.response?.data?.error?.message || "Payroll did not confirm the update.";
         localErrors.push(
-          `${message} Check the ${batch.length} rows in this batch before retrying. ${pending} subsequent rows were not submitted.`,
+          payrollText(
+            "Check the {{count}} rows in this batch before retrying. {{pending}} subsequent rows were not submitted.",
+            { count: batch.length, pending },
+          ),
         );
-        toast.error("Bulk update interrupted");
+        toast.error(payrollText("Bulk update interrupted"));
         break;
       }
     }
     setResult({ updated, failed, errors: localErrors });
     if (updated > 0) {
-      toast.success(`Updated ${updated} employee(s)`);
+      toast.success(payrollText("Updated {{value0}} employee(s)", { value0: updated }));
       onSuccess?.();
     }
     setImporting(false);
@@ -491,7 +562,12 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="Bulk Update Employees" className="max-w-2xl">
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={payrollText("Bulk Update Employees")}
+      className="max-w-2xl"
+    >
       <div className="space-y-4">
         {!file ? (
           <>
@@ -500,26 +576,33 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
               className="hover:border-brand-400 hover:bg-brand-50 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 p-8 transition-colors"
             >
               <Upload className="h-10 w-10 text-gray-400" />
-              <p className="mt-2 text-sm font-medium text-gray-700">Choose an Excel or CSV file</p>
+              <p className="mt-2 text-sm font-medium text-gray-700">
+                {payrollText("Choose an Excel or CSV file")}
+              </p>
               <p className="mt-1 text-xs text-gray-400">
-                Match key: Employee Code (or Email). Blank cells are left unchanged.
+                {payrollText(
+                  "Match key: Employee Code (or Email). Blank cells are left unchanged.",
+                )}
               </p>
             </div>
             <input
               ref={inputRef}
               type="file"
               accept=".xlsx,.csv"
-              aria-label="Employee update file"
+              aria-label={payrollText("Employee update file")}
               className="hidden"
               onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
             />
 
             <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
               <div className="pr-3">
-                <p className="text-xs font-medium text-gray-600">Start from your current data</p>
+                <p className="text-xs font-medium text-gray-600">
+                  {payrollText("Start from your current data")}
+                </p>
                 <p className="mt-1 text-xs text-gray-500">
-                  Download every existing employee pre-filled into the supported columns, edit the
-                  rows you need, and upload it back.
+                  {payrollText(
+                    "Download every existing employee pre-filled into the supported columns, edit the rows you need, and upload it back.",
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -532,27 +615,35 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
                     disabled={!!downloading}
                     loading={downloading === format}
                   >
-                    <Download className="h-4 w-4" /> Download {format === "xlsx" ? "Excel" : "CSV"}
+                    <Download className="h-4 w-4" /> {payrollText("Download")}
+                    {format === "xlsx" ? payrollText("Excel") : "CSV"}
                   </Button>
                 ))}
               </div>
             </div>
 
             <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-              <p className="mb-1 font-semibold">Notes:</p>
+              <p className="mb-1 font-semibold">{payrollText("Notes:")}</p>
               <ul className="list-inside list-disc space-y-1">
-                <li>Rows are matched by Employee Code first, then Email.</li>
+                <li>{payrollText("Rows are matched by Employee Code first, then Email.")}</li>
                 <li>
-                  Yes/No columns: TDS, Professional Tax, Provident Fund, Recorded PF Exclusion,
-                  Recorded EPS Member, ESI.
+                  {payrollText(
+                    "Yes/No columns: TDS, Professional Tax, Provident Fund, Recorded PF Exclusion, Recorded EPS Member, ESI.",
+                  )}
                 </li>
                 <li>
-                  PF review wages are the fixed monthly statutory wages at the 17 September 2026
-                  review or later entry. Eligible wage-ceiling exclusions gain coverage from that
-                  date.
+                  {payrollText(
+                    "PF review wages are the fixed monthly statutory wages at the 17 September 2026 review or later entry. Eligible wage-ceiling exclusions gain coverage from that date.",
+                  )}
                 </li>
-                <li>Dates: YYYY-MM-DD. Gender: male / female / other. Regime: old / new.</li>
-                <li>PAN (AAAAA9999A) and IFSC are validated; bad rows are skipped.</li>
+                <li>
+                  {payrollText(
+                    "Dates: YYYY-MM-DD. Gender: male / female / other. Regime: old / new.",
+                  )}
+                </li>
+                <li>
+                  {payrollText("PAN (AAAAA9999A) and IFSC are validated; bad rows are skipped.")}
+                </li>
               </ul>
             </div>
           </>
@@ -563,11 +654,13 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">{file.name}</p>
                 <p className="text-xs text-gray-500">
-                  {reading ? "Reading file?" : `${rows.length} employee rows`}
+                  {reading
+                    ? payrollText("Reading file?")
+                    : payrollText("{{value0}} employee rows", { value0: rows.length })}
                 </p>
               </div>
               <Button variant="ghost" size="sm" disabled={importing} onClick={clearFile}>
-                Change
+                {payrollText("Change")}
               </Button>
             </div>
 
@@ -613,14 +706,14 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
                   <div className="flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
                     <span className="text-sm font-medium text-green-700">
-                      {result.updated} updated
+                      {payrollText("{{value0}} updated", { value0: result.updated })}
                     </span>
                   </div>
                   {result.failed > 0 && (
                     <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2">
                       <AlertCircle className="h-4 w-4 text-red-600" />
                       <span className="text-sm font-medium text-red-700">
-                        {result.failed} failed
+                        {payrollText("{{value0}} failed", { value0: result.failed })}
                       </span>
                     </div>
                   )}
@@ -639,11 +732,13 @@ export function BulkUpdateModal({ open, onClose, onSuccess }: BulkUpdateModalPro
 
         <div className="flex justify-end gap-3">
           <Button variant="outline" disabled={importing} onClick={handleClose}>
-            {result ? "Done" : "Cancel"}
+            {result ? payrollText("Done") : payrollText("Cancel")}
           </Button>
           {file && !result && (
             <Button onClick={handleImport} disabled={importing || reading || !rows.length}>
-              {importing ? "Updating..." : `Update (${rows.length} rows)`}
+              {importing
+                ? payrollText("Updating...")
+                : payrollText("Update ({{value0}} rows)", { value0: rows.length })}
             </Button>
           )}
         </div>

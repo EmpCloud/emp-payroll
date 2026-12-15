@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -105,9 +106,7 @@ export function ContractorInvoicesPage() {
       });
       qc.invalidateQueries({ queryKey: ["global-invoices"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("contractorInvoicesPage.messages.submitFailed"),
-      );
+      toast.error(payrollError(err, t("contractorInvoicesPage.messages.submitFailed")));
     } finally {
       setSaving(false);
     }
@@ -119,9 +118,7 @@ export function ContractorInvoicesPage() {
       toast.success(t("contractorInvoicesPage.messages.approved"));
       qc.invalidateQueries({ queryKey: ["global-invoices"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("contractorInvoicesPage.messages.approveFailed"),
-      );
+      toast.error(payrollError(err, t("contractorInvoicesPage.messages.approveFailed")));
     }
   };
 
@@ -132,9 +129,7 @@ export function ContractorInvoicesPage() {
       toast.success(t("contractorInvoicesPage.messages.rejected"));
       qc.invalidateQueries({ queryKey: ["global-invoices"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("contractorInvoicesPage.messages.rejectFailed"),
-      );
+      toast.error(payrollError(err, t("contractorInvoicesPage.messages.rejectFailed")));
     }
   };
 
@@ -144,9 +139,7 @@ export function ContractorInvoicesPage() {
       toast.success(t("contractorInvoicesPage.messages.paid"));
       qc.invalidateQueries({ queryKey: ["global-invoices"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("contractorInvoicesPage.messages.paidFailed"),
-      );
+      toast.error(payrollError(err, t("contractorInvoicesPage.messages.paidFailed")));
     }
   };
 

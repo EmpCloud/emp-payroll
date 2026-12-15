@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollLocale, payrollError } from "@/lib/payroll-copy";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
@@ -25,6 +26,7 @@ interface Cfg {
 }
 
 export function RazorpayCard({ orgId }: { orgId: string }) {
+  usePayrollLanguage();
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["razorpay-config", orgId],
@@ -83,12 +85,12 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
       if (keySecret) body.keySecret = keySecret;
       if (webhookSecret) body.webhookSecret = webhookSecret;
       await apiPut(`/organizations/${orgId}/razorpay`, body);
-      toast.success("Razorpay settings saved");
+      toast.success(payrollText("Razorpay settings saved"));
       setKeySecret("");
       setWebhookSecret("");
       await qc.invalidateQueries({ queryKey: ["razorpay-config", orgId] });
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Could not save Razorpay settings");
+      toast.error(payrollError(err, payrollText("Could not save Razorpay settings")));
     } finally {
       setSaving(false);
     }
@@ -101,7 +103,7 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
       const res: any = await apiPost(`/organizations/${orgId}/razorpay/test`, {});
       const data = res?.data || {};
       setTestResult({ ok: true, mode: data.mode || "unknown", verifiedAt: data.verifiedAt });
-      toast.success(`Razorpay connected (${data.mode} mode)`);
+      toast.success(payrollText("Razorpay connected ({{value0}} mode)", { value0: data.mode }));
       await qc.invalidateQueries({ queryKey: ["razorpay-config", orgId] });
     } catch (err: any) {
       const message = err?.response?.data?.error?.message || "Razorpay connection test failed";
@@ -120,7 +122,7 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Banknote className="h-5 w-5" /> Razorpay Payouts
+          <Banknote className="h-5 w-5" /> {payrollText("Razorpay Payouts")}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -131,9 +133,9 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
         ) : (
           <div className="space-y-5">
             <p className="text-sm text-gray-500">
-              Connect your organization's RazorpayX account. After a payroll run is computed,
-              salaries can be pushed to Razorpay for approval and payout. (Phase 1A — connect &amp;
-              test only; payouts are not enabled yet.)
+              {payrollText(
+                "Connect your organization's RazorpayX account. After a payroll run is computed, salaries can be pushed to Razorpay for approval and payout. (Phase 1A — connect & test only; payouts are not enabled yet.)",
+              )}
             </p>
 
             {/* Enable toggle */}
@@ -145,9 +147,9 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
                 className="text-brand-600 focus:ring-brand-500 mt-0.5 h-4 w-4 rounded border-gray-300"
               />
               <span className="text-sm text-gray-700">
-                Enable Razorpay payouts for this organization
+                {payrollText("Enable Razorpay payouts for this organization")}
                 <span className="mt-0.5 block text-xs text-gray-500">
-                  When off, the Push-to-Razorpay button on payroll runs is hidden.
+                  {payrollText("When off, the Push-to-Razorpay button on payroll runs is hidden.")}
                 </span>
               </span>
             </label>
@@ -167,8 +169,11 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
                   <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 )}
                 <span>
-                  <strong>{mode === "live" ? "Live mode" : "Test mode"}</strong> — detected from the
-                  Key ID prefix. {modeWarning}
+                  <strong>
+                    {mode === "live" ? payrollText("Live mode") : payrollText("Test mode")}
+                  </strong>{" "}
+                  {payrollText("— detected from the Key ID prefix.")}
+                  {modeWarning}
                 </span>
               </div>
             )}
@@ -177,24 +182,28 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 id="rzp_key_id"
-                label="Key ID"
-                placeholder="rzp_test_XXXXXXXXXXXX"
+                label={payrollText("Key ID")}
+                placeholder={payrollText("rzp_test_XXXXXXXXXXXX")}
                 value={keyId}
                 onChange={(e) => setKeyId(e.target.value)}
               />
               <Input
                 id="rzp_account_number"
-                label="Source Account Number"
+                label={payrollText("Source Account Number")}
                 placeholder="e.g. 7878780080316316"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
               />
               <Input
                 id="rzp_key_secret"
-                label={cfg?.hasKeySecret ? "Key Secret (rotate)" : "Key Secret"}
+                label={
+                  cfg?.hasKeySecret ? payrollText("Key Secret (rotate)") : payrollText("Key Secret")
+                }
                 type="password"
                 placeholder={
-                  cfg?.hasKeySecret ? "•••••• (saved — leave blank to keep)" : "Paste secret"
+                  cfg?.hasKeySecret
+                    ? payrollText("•••••• (saved — leave blank to keep)")
+                    : payrollText("Paste secret")
                 }
                 value={keySecret}
                 onChange={(e) => setKeySecret(e.target.value)}
@@ -202,10 +211,16 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
               />
               <Input
                 id="rzp_webhook_secret"
-                label={cfg?.hasWebhookSecret ? "Webhook Secret (rotate)" : "Webhook Secret"}
+                label={
+                  cfg?.hasWebhookSecret
+                    ? payrollText("Webhook Secret (rotate)")
+                    : payrollText("Webhook Secret")
+                }
                 type="password"
                 placeholder={
-                  cfg?.hasWebhookSecret ? "•••••• (saved — leave blank to keep)" : "Paste secret"
+                  cfg?.hasWebhookSecret
+                    ? payrollText("•••••• (saved — leave blank to keep)")
+                    : payrollText("Paste secret")
                 }
                 value={webhookSecret}
                 onChange={(e) => setWebhookSecret(e.target.value)}
@@ -213,13 +228,13 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
               />
               <SelectField
                 id="rzp_mode"
-                label="Default payout mode"
+                label={payrollText("Default payout mode")}
                 value={defaultMode}
                 onChange={(e) => setDefaultMode(e.target.value)}
                 options={[
-                  { value: "IMPS", label: "IMPS (instant, up to ₹5L)" },
+                  { value: "IMPS", label: payrollText("IMPS (instant, up to ₹5L)") },
                   { value: "NEFT", label: "NEFT" },
-                  { value: "RTGS", label: "RTGS (≥ ₹2L)" },
+                  { value: "RTGS", label: payrollText("RTGS (≥ ₹2L)") },
                 ]}
               />
               <div />
@@ -241,11 +256,17 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
                 )}
                 <span>
                   {testResult.ok
-                    ? `Connected — ${testResult.mode} mode${
-                        testResult.verifiedAt
-                          ? `, verified at ${new Date(testResult.verifiedAt).toLocaleString()}`
-                          : ""
-                      }.`
+                    ? payrollText("Connected: {{value0}}{{value1}}.", {
+                        value0:
+                          testResult.mode === "live"
+                            ? payrollText("Live mode")
+                            : payrollText("Test mode"),
+                        value1: testResult.verifiedAt
+                          ? payrollText(", verified at {{date}}", {
+                              date: new Date(testResult.verifiedAt).toLocaleString(payrollLocale()),
+                            })
+                          : "",
+                      })
                     : testResult.message}
                 </span>
               </div>
@@ -254,7 +275,9 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
             {/* Last verified badge */}
             {cfg?.verifiedAt && !testResult && (
               <p className="text-xs text-gray-500">
-                Last verified: {new Date(cfg.verifiedAt).toLocaleString()}
+                {payrollText("Last verified: {{value0}}", {
+                  value0: new Date(cfg.verifiedAt).toLocaleString(payrollLocale()),
+                })}
               </p>
             )}
 
@@ -265,14 +288,14 @@ export function RazorpayCard({ orgId }: { orgId: string }) {
                 type="button"
                 disabled={testing || cantTest}
                 onClick={handleTest}
-                title={cantTest ? "Save a Key Secret first, then test." : ""}
+                title={cantTest ? payrollText("Save a Key Secret first, then test.") : ""}
               >
                 {testing && <Loader2 className="h-4 w-4 animate-spin" />}
-                Test Connection
+                {payrollText("Test Connection")}
               </Button>
               <Button type="button" onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Save Razorpay settings
+                {payrollText("Save Razorpay settings")}
               </Button>
             </div>
           </div>

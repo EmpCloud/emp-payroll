@@ -1,13 +1,15 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { useTheme } from "@/lib/theme";
 import { Sun, Moon, Monitor } from "lucide-react";
 
 export function ThemeToggle() {
+  usePayrollLanguage();
   const { theme, setTheme } = useTheme();
 
   const options = [
-    { value: "light" as const, icon: Sun, label: "Light" },
-    { value: "dark" as const, icon: Moon, label: "Dark" },
-    { value: "system" as const, icon: Monitor, label: "System" },
+    { value: "light" as const, icon: Sun, label: payrollText("Light") },
+    { value: "dark" as const, icon: Moon, label: payrollText("Dark") },
+    { value: "system" as const, icon: Monitor, label: payrollText("System") },
   ];
 
   return (

@@ -1,0 +1,3107 @@
+[
+  [
+    " · Needs UAE profile configuration"
+  ],
+  [
+    " / month"
+  ],
+  [
+    "- Compliance Rules"
+  ],
+  [
+    "— detected from the Key ID prefix."
+  ],
+  [
+    "— Select department —"
+  ],
+  [
+    ", {{value0}} skipped"
+  ],
+  [
+    ". Bank transfers already made will"
+  ],
+  [
+    ". Re-running will not reverse any actual bank transfers — only the recorded payslip data."
+  ],
+  [
+    "...and {{value0}} more",
+    "…and {{value0}} more"
+  ],
+  [
+    "({{value0}} LOP)"
+  ],
+  [
+    "(Bank details are optional)"
+  ],
+  [
+    "{{value0}} · {{value1}} · Basic AED {{value2}}"
+  ],
+  [
+    "{{value0}} · Net AED {{value1}} · {{value2}}"
+  ],
+  [
+    "{{value0}} · PAN: {{value1}}"
+  ],
+  [
+    "{{value0}} (current)"
+  ],
+  [
+    "{{value0}} {{value1}} — {{value2}} employees"
+  ],
+  [
+    "{{value0}} days"
+  ],
+  [
+    "{{value0}} employee rows"
+  ],
+  [
+    "{{value0}} employee{{value1}} skipped — not in this run"
+  ],
+  [
+    "{{value0}} employee{{value1}} TDS'd at flat 20% (no PAN)"
+  ],
+  [
+    "{{value0}} failed"
+  ],
+  [
+    "{{value0}} generated"
+  ],
+  [
+    "{{value0}} hrs"
+  ],
+  [
+    "{{value0}} in flight"
+  ],
+  [
+    "{{value0}} months"
+  ],
+  [
+    "{{value0}} of {{value1}} entries"
+  ],
+  [
+    "{{value0}} of {{value1}} matching"
+  ],
+  [
+    "{{value0}} Payroll Run"
+  ],
+  [
+    "{{value0}} payslips processed"
+  ],
+  [
+    "{{value0}} processed"
+  ],
+  [
+    "{{value0}} report downloaded"
+  ],
+  [
+    "{{value0}} seconds"
+  ],
+  [
+    "{{value0}} updated"
+  ],
+  [
+    "{{value0}} WPS threshold: {{value1}}."
+  ],
+  [
+    "{{value0}} years, {{value1}} months"
+  ],
+  [
+    "{{value0}}: \"{{value1}}\" is not valid — use Yes or No"
+  ],
+  [
+    "{{value0}}: Invalid or missing CTC"
+  ],
+  [
+    "{{value0}}: use {{value1}}"
+  ],
+  [
+    "{{value0}}: use a valid YYYY-MM-DD date"
+  ],
+  [
+    "{{value0}}/{{value1}} installments"
+  ],
+  [
+    "{{value0}}% complete ({{value1}}/{{value2}})"
+  ],
+  [
+    "{{value0}}+ rows detected"
+  ],
+  [
+    "•••••• (saved — leave blank to keep)"
+  ],
+  [
+    "⚠ This action cannot be undone."
+  ],
+  [
+    "10% (notified establishment only)"
+  ],
+  [
+    "11 chars: 4 capital letters, then 0, then 6 alphanumerics (e.g. HDFC0001234)"
+  ],
+  [
+    "12 months"
+  ],
+  [
+    "12% (standard)"
+  ],
+  [
+    "21000 — blank = use ₹21,000 default"
+  ],
+  [
+    "24 months"
+  ],
+  [
+    "40% of CTC"
+  ],
+  [
+    "42, HSR Layout"
+  ],
+  [
+    "50% of Basic"
+  ],
+  [
+    "A bank export requires an approved run with eligible federal employees and no confirmed disbursements."
+  ],
+  [
+    "a payroll run (Payroll → Runs) to generate statutory reports — approval isn't required."
+  ],
+  [
+    "Aadhaar Card"
+  ],
+  [
+    "Abu Dhabi Pension Fund — existing regime"
+  ],
+  [
+    "Abu Dhabi Pension Fund — new regime"
+  ],
+  [
+    "Accepted"
+  ],
+  [
+    "Action"
+  ],
+  [
+    "Actions"
+  ],
+  [
+    "Actions like creating employees, running payroll, and changing settings will appear here."
+  ],
+  [
+    "Activate"
+  ],
+  [
+    "Actual payment / refund date"
+  ],
+  [
+    "Add a note",
+    "Add a note..."
+  ],
+  [
+    "Add allowance"
+  ],
+  [
+    "Add Employees"
+  ],
+  [
+    "Add First Employee"
+  ],
+  [
+    "Add note"
+  ],
+  [
+    "Address"
+  ],
+  [
+    "Address Proof",
+    "Address proof"
+  ],
+  [
+    "Adjustment approval reference"
+  ],
+  [
+    "Adjustment month"
+  ],
+  [
+    "Adjustment year"
+  ],
+  [
+    "AED — UAE Dirham"
+  ],
+  [
+    "again to close"
+  ],
+  [
+    "Alert when PF/ESI filing is due"
+  ],
+  [
+    "All Actions"
+  ],
+  [
+    "All calendar years"
+  ],
+  [
+    "All Entities"
+  ],
+  [
+    "Allow pop-ups to view and print the payslip, or use Download payslip."
+  ],
+  [
+    "Allow pop-ups to view and print, or use Download payslip."
+  ],
+  [
+    "Allowance {{value0}}"
+  ],
+  [
+    "Allowance {{value0}} name"
+  ],
+  [
+    "Allowance name"
+  ],
+  [
+    "Amount fully reversed"
+  ],
+  [
+    "Amounts are AED. The report separates retained gratuity liability, vested termination benefits and employer savings contributions. Missing service or settlement history requires review and is not treated as zero. Each employee needs a verified opening history dated exactly the previous month-end in their UAE profile."
+  ],
+  [
+    "Amounts are monthly AED. Select the employee’s actual legal jurisdiction and pension registration. Changes to an existing profile must start on the first of a month. Existing payroll snapshots keep their original profile."
+  ],
+  [
+    "Amounts below use the employee profile saved with this run. Payslips and WPS exports become available after approval."
+  ],
+  [
+    "An unexpected error occurred"
+  ],
+  [
+    "and your new password."
+  ],
+  [
+    "Annual CTC (₹)"
+  ],
+  [
+    "Annually"
+  ],
+  [
+    "Any payslip PDFs / report links pointing at this run will 404"
+  ],
+  [
+    "Applied to the gross + total deductions on each payslip; per-component line items stay at exact paise precision so the math still adds up."
+  ],
+  [
+    "Apply Revision"
+  ],
+  [
+    "Apply to actual PF wages"
+  ],
+  [
+    "Appointment letter"
+  ],
+  [
+    "Approve by"
+  ],
+  [
+    "Approve days before payment due"
+  ],
+  [
+    "Approve failed"
+  ],
+  [
+    "Approved alternative scheme"
+  ],
+  [
+    "Approved employee pension"
+  ],
+  [
+    "Approved employer pension"
+  ],
+  [
+    "Approved government pension"
+  ],
+  [
+    "Approved monthly scheme contribution"
+  ],
+  [
+    "Approx Net Pay"
+  ],
+  [
+    "Are you sure you want to start offboarding this employee?"
+  ],
+  [
+    "Arjun"
+  ],
+  [
+    "arjun@company.com"
+  ],
+  [
+    "Assign"
+  ],
+  [
+    "Assign Salary"
+  ],
+  [
+    "Authority-approved pension adjustment for a specific month"
+  ],
+  [
+    "auto"
+  ],
+  [
+    "Back"
+  ],
+  [
+    "Back to Employees"
+  ],
+  [
+    "Back to Payroll Runs"
+  ],
+  [
+    "Bank / evidence reference"
+  ],
+  [
+    "Bank / payment status"
+  ],
+  [
+    "Bank Account",
+    "Bank account"
+  ],
+  [
+    "Bank export reference"
+  ],
+  [
+    "Bank File"
+  ],
+  [
+    "Bank file downloaded"
+  ],
+  [
+    "Bank format reference"
+  ],
+  [
+    "Bank formats could not be loaded."
+  ],
+  [
+    "Bank name must only contain letters, spaces, and . , & -"
+  ],
+  [
+    "Bank SIF files include eligible federal employees. DIFC, ADGM and documented WPS exemptions are excluded. Have your receiving bank confirm this format before live upload. Downloading a file does not submit it to the bank or mark wages paid."
+  ],
+  [
+    "Bank statement"
+  ],
+  [
+    "Bank Transfer"
+  ],
+  [
+    "be reversed — they live outside this system."
+  ],
+  [
+    "Benefits"
+  ],
+  [
+    "Bengaluru"
+  ],
+  [
+    "Blank = statutory rules only"
+  ],
+  [
+    "Bulk import employees from a CSV file"
+  ],
+  [
+    "Bulk Update Employees"
+  ],
+  [
+    "Bulk update interrupted"
+  ],
+  [
+    "Bulk Update Salary"
+  ],
+  [
+    "Bulk Update Salary from CSV"
+  ],
+  [
+    "Calculated"
+  ],
+  [
+    "Cancel Run"
+  ],
+  [
+    "Cancel this payroll run? This cannot be undone."
+  ],
+  [
+    "Certificate"
+  ],
+  [
+    "Choose an employee and enter the bank / payment evidence reference."
+  ],
+  [
+    "Choose an Excel or CSV file"
+  ],
+  [
+    "Choose an Excel workbook (.xlsx) or CSV file (.csv)."
+  ],
+  [
+    "City"
+  ],
+  [
+    "Click to select a CSV file"
+  ],
+  [
+    "Click to upload CSV file"
+  ],
+  [
+    "Close modal / palette"
+  ],
+  [
+    "Company Logo"
+  ],
+  [
+    "Company Name"
+  ],
+  [
+    "Company Name is required"
+  ],
+  [
+    "Compensation & Banking"
+  ],
+  [
+    "Compliance Checklist"
+  ],
+  [
+    "Compliance:"
+  ],
+  [
+    "Compute"
+  ],
+  [
+    "Compute failed"
+  ],
+  [
+    "Compute Payroll"
+  ],
+  [
+    "Computed {{value0}} payslip(s)"
+  ],
+  [
+    "Computed {{value0}} payslip(s) — {{value1}} employee(s) skipped (see details below)"
+  ],
+  [
+    "computed payslips for this run"
+  ],
+  [
+    "Configure this employee’s UAE profile before payroll."
+  ],
+  [
+    "Configure UAE payroll"
+  ],
+  [
+    "Confirmed paid amount"
+  ],
+  [
+    "Confirmed paid: AED {{value0}} · Net due: AED {{value1}}"
+  ],
+  [
+    "Connect your organization's RazorpayX account. After a payroll run is computed, salaries can be pushed to Razorpay for approval and payout. (Phase 1A — connect & test only; payouts are not enabled yet.)"
+  ],
+  [
+    "Connected — {{value0}} mode{{value1}}."
+  ],
+  [
+    "Consultant"
+  ],
+  [
+    "Contact HR Admin"
+  ],
+  [
+    "Contact your HR admin"
+  ],
+  [
+    "Continuous service start date"
+  ],
+  [
+    "Contracted monthly breakdown; PF estimate for {{value0}}/{{value1}} includes recorded membership and joining/exit dates. Actual payroll also prorates earnings and accounts for unpaid attendance. September 2026 uses the ceiling before and from 17 September."
+  ],
+  [
+    "Cost Breakdown"
+  ],
+  [
+    "Could not load employees for the template"
+  ],
+  [
+    "Could not load the monthly payroll attendance summary."
+  ],
+  [
+    "Could not save Razorpay settings"
+  ],
+  [
+    "Could not search employees. Try again before linking an account."
+  ],
+  [
+    "Create & Next"
+  ],
+  [
+    "Create and"
+  ],
+  [
+    "Created"
+  ],
+  [
+    "Ctrl"
+  ],
+  [
+    "Cumulative unpaid service days"
+  ],
+  [
+    "Currency"
+  ],
+  [
+    "Current EPS coverage"
+  ],
+  [
+    "Current PF coverage"
+  ],
+  [
+    "Current PF wage ceiling: ₹25,000/month"
+  ],
+  [
+    "Daily"
+  ],
+  [
+    "Dark"
+  ],
+  [
+    "Dashboard"
+  ],
+  [
+    "Data"
+  ],
+  [
+    "Database"
+  ],
+  [
+    "Date format: YYYY-MM-DD (e.g., 2026-04-01)"
+  ],
+  [
+    "Date of birth must be in the past"
+  ],
+  [
+    "Date of Birth: \"{{value0}}\" is not valid — use YYYY-MM-DD (e.g. 1990-01-15)"
+  ],
+  [
+    "Date of Joining: \"{{value0}}\" is not valid — use YYYY-MM-DD (e.g. 2026-04-01)"
+  ],
+  [
+    "Dates: YYYY-MM-DD. Gender: male / female / other. Regime: old / new."
+  ],
+  [
+    "Days Worked"
+  ],
+  [
+    "Deduct Professional Tax?"
+  ],
+  [
+    "Deduct PT"
+  ],
+  [
+    "Deduct TDS"
+  ],
+  [
+    "Deduct TDS?"
+  ],
+  [
+    "Deductions (from structure)"
+  ],
+  [
+    "Default password for all imported employees:"
+  ],
+  [
+    "Default payout mode"
+  ],
+  [
+    "Default Salary Structure"
+  ],
+  [
+    "Delete {{value0}}"
+  ],
+  [
+    "Delete all"
+  ],
+  [
+    "Delete note"
+  ],
+  [
+    "Delete Run"
+  ],
+  [
+    "Delete salary revision?"
+  ],
+  [
+    "Delete this payroll run?"
+  ],
+  [
+    "Delete this salary revision"
+  ],
+  [
+    "Deleting"
+  ],
+  [
+    "Delhi"
+  ],
+  [
+    "Department Breakdown"
+  ],
+  [
+    "Details"
+  ],
+  [
+    "DIFC employee workplace savings"
+  ],
+  [
+    "Digits, spaces, + - ( ) only"
+  ],
+  [
+    "Disable Professional Tax for all employees"
+  ],
+  [
+    "Disburse via Razorpay"
+  ],
+  [
+    "Discard unsaved UAE payroll inputs?"
+  ],
+  [
+    "Dispensary"
+  ],
+  [
+    "Document deleted"
+  ],
+  [
+    "Document Name"
+  ],
+  [
+    "Document Type"
+  ],
+  [
+    "Document Uploaded",
+    "Document uploaded"
+  ],
+  [
+    "Document verified"
+  ],
+  [
+    "Documented exemption"
+  ],
+  [
+    "Documented WPS exemption"
+  ],
+  [
+    "Documents"
+  ],
+  [
+    "Domestic worker — separate rules"
+  ],
+  [
+    "Don't have an account?"
+  ],
+  [
+    "Done"
+  ],
+  [
+    "Download"
+  ],
+  [
+    "Download CSV Template"
+  ],
+  [
+    "Download employee salary template"
+  ],
+  [
+    "Download every existing employee pre-filled into the supported columns, edit the rows you need, and upload it back."
+  ],
+  [
+    "Download payslip"
+  ],
+  [
+    "Download WPS SIF"
+  ],
+  [
+    "Downloaded {{value0}} employee{{value1}}"
+  ],
+  [
+    "e.g. Aadhaar front"
+  ],
+  [
+    "Each payslip is pushed to Razorpay as a queued payout. Approve them on the RazorpayX dashboard for the bank transfer to fire. Status here updates automatically as Razorpay's webhook events arrive."
+  ],
+  [
+    "Edit Bank Details",
+    "Edit bank details"
+  ],
+  [
+    "Edit Statutory Details",
+    "Edit statutory details"
+  ],
+  [
+    "Edit UAE profile"
+  ],
+  [
+    "EDLI and PF Admin are employer-side charges added on top of EPF. Untick to exclude them for organisations that don't pay them (e.g. exempted / trust-managed PF setups)."
+  ],
+  [
+    "Education"
+  ],
+  [
+    "Education Certificate"
+  ],
+  [
+    "Effective 17 September 2026. At the standard 12% rate, employee PF is up to ₹3,000/month on capped PF wages. This is the contribution amount, not the wage ceiling."
+  ],
+  [
+    "Effective From",
+    "Effective from"
+  ],
+  [
+    "Effective From *"
+  ],
+  [
+    "Effective From date cannot be in the past."
+  ],
+  [
+    "Electronic Challan cum Return for EPFO filing"
+  ],
+  [
+    "Electronic Challan cum Return. Filing/payment due: {{value0}}."
+  ],
+  [
+    "Email address"
+  ],
+  [
+    "Email Payslips"
+  ],
+  [
+    "Email payslips to employees after payroll approval"
+  ],
+  [
+    "Email: \"{{value0}}\" is not a valid email address"
+  ],
+  [
+    "Emergency"
+  ],
+  [
+    "EMP001,1200000,HDFC Bank,1234567890,HDFC0001234"
+  ],
+  [
+    "EMP002,1500000,ICICI Bank,0987654321,ICIC0005678"
+  ],
+  [
+    "employee #{{value0}}"
+  ],
+  [
+    "Employee activated"
+  ],
+  [
+    "Employee bank / agent routing code"
+  ],
+  [
+    "Employee code may only contain letters, digits, dots, dashes, slashes or underscores"
+  ],
+  [
+    "Employee contribution cap (₹/month)"
+  ],
+  [
+    "Employee Created"
+  ],
+  [
+    "Employee created successfully"
+  ],
+  [
+    "Employee deductions"
+  ],
+  [
+    "Employee departure"
+  ],
+  [
+    "Employee ESI (est.)"
+  ],
+  [
+    "Employee ID"
+  ],
+  [
+    "Employee ID,Annual CTC,[Bank Name],[Account Number],[IFSC]"
+  ],
+  [
+    "Employee not found."
+  ],
+  [
+    "Employee pays"
+  ],
+  [
+    "Employee pays insurer directly"
+  ],
+  [
+    "Employee payslip access"
+  ],
+  [
+    "Employee Payslips"
+  ],
+  [
+    "employee payslips for this period"
+  ],
+  [
+    "Employee release letter"
+  ],
+  [
+    "Employee update file"
+  ],
+  [
+    "Employee Updated",
+    "Employee updated"
+  ],
+  [
+    "Employee(s)"
+  ],
+  [
+    "Employees with monthly gross above this ceiling are NOT eligible for ESI. Statutory: ₹21,000."
+  ],
+  [
+    "Employees' Deposit Linked Insurance — 0.5% of PF wages, paid by the employer."
+  ],
+  [
+    "Employer address"
+  ],
+  [
+    "Employer bank routing code"
+  ],
+  [
+    "Employer collects"
+  ],
+  [
+    "Employer collects an actual premium when due"
+  ],
+  [
+    "Employer Contributions (paid by company)"
+  ],
+  [
+    "Employer Cost (extra)"
+  ],
+  [
+    "Employer EPF (after EPS allocation)"
+  ],
+  [
+    "Employer EPF Charges"
+  ],
+  [
+    "Employer EPS (8.33%, statutory ceiling)"
+  ],
+  [
+    "Employer identity on payslips"
+  ],
+  [
+    "Employer legal name"
+  ],
+  [
+    "Employer of record"
+  ],
+  [
+    "Employer pays"
+  ],
+  [
+    "Employer PF / ESI is included in CTC"
+  ],
+  [
+    "Employer PF rate"
+  ],
+  [
+    "Employer registration number"
+  ],
+  [
+    "Employer savings"
+  ],
+  [
+    "Employment Details"
+  ],
+  [
+    "Employment jurisdiction"
+  ],
+  [
+    "Employment type: full_time, part_time, contract, intern"
+  ],
+  [
+    "Enable Razorpay payouts for this organization"
+  ],
+  [
+    "End-of-service benefit"
+  ],
+  [
+    "End-of-service savings"
+  ],
+  [
+    "Engineering"
+  ],
+  [
+    "Enter the 6-digit OTP sent to"
+  ],
+  [
+    "Enter the actual payment or refund date."
+  ],
+  [
+    "Enter the employer ID, bank routing code and export reference."
+  ],
+  [
+    "Enter the employer’s legal name for payslips."
+  ],
+  [
+    "Enter the home-country authority’s approved rates and salary limits; rates are percentages."
+  ],
+  [
+    "Enter the reason for reopening payroll inputs."
+  ],
+  [
+    "Enter your email address and we'll send you a 6-digit OTP."
+  ],
+  [
+    "Enter your password"
+  ],
+  [
+    "Entity"
+  ],
+  [
+    "Entity ID"
+  ],
+  [
+    "EPF Deduction{{value0}}"
+  ],
+  [
+    "EPFO administrative charges — 0.5% of PF wages, paid by the employer."
+  ],
+  [
+    "EPS exclusion reason"
+  ],
+  [
+    "EPS Membership Date"
+  ],
+  [
+    "EPS membership start"
+  ],
+  [
+    "Error"
+  ],
+  [
+    "Errors"
+  ],
+  [
+    "esc"
+  ],
+  [
+    "ESI Code"
+  ],
+  [
+    "ESI Eligible"
+  ],
+  [
+    "ESI Eligible?"
+  ],
+  [
+    "ESI Number"
+  ],
+  [
+    "ESI Return"
+  ],
+  [
+    "ESI Wage Ceiling (₹/month)"
+  ],
+  [
+    "EUR — Euro"
+  ],
+  [
+    "Every six months"
+  ],
+  [
+    "Every two weeks"
+  ],
+  [
+    "Example:"
+  ],
+  [
+    "Excel"
+  ],
+  [
+    "Exempt — record reason"
+  ],
+  [
+    "Expected CSV format:"
+  ],
+  [
+    "Experience Letter",
+    "Experience letter"
+  ],
+  [
+    "Export CSV"
+  ],
+  [
+    "Export issues"
+  ],
+  [
+    "Export Report"
+  ],
+  [
+    "Failed to activate"
+  ],
+  [
+    "Failed to add note"
+  ],
+  [
+    "Failed to cancel"
+  ],
+  [
+    "Failed to create employee"
+  ],
+  [
+    "Failed to delete payroll run"
+  ],
+  [
+    "Failed to delete salary revision"
+  ],
+  [
+    "Failed to generate {{value0}} report"
+  ],
+  [
+    "Failed to generate bank file"
+  ],
+  [
+    "Failed to re-run payroll"
+  ],
+  [
+    "Failed to remove logo"
+  ],
+  [
+    "Failed to revert"
+  ],
+  [
+    "Failed to terminate"
+  ],
+  [
+    "Failed to update checklist item"
+  ],
+  [
+    "Failed to update salaries"
+  ],
+  [
+    "Failed to verify"
+  ],
+  [
+    "Federal alternative savings scheme"
+  ],
+  [
+    "Federal private sector / ordinary free zone"
+  ],
+  [
+    "File"
+  ],
+  [
+    "Final settlement: gratuity AED {{value0}}, leave AED {{value1}}, notice AED {{value2}}. Due {{value3}}."
+  ],
+  [
+    "Finance"
+  ],
+  [
+    "Find EmpCloud employee by name or email"
+  ],
+  [
+    "First Employee"
+  ],
+  [
+    "First insured / membership date"
+  ],
+  [
+    "First Name"
+  ],
+  [
+    "First name must not contain numbers or special characters"
+  ],
+  [
+    "Fixed monthly allowances"
+  ],
+  [
+    "Fixed term"
+  ],
+  [
+    "For a wage-ceiling exclusion, record monthly statutory wages at the 17 September 2026 review, or at entry for a later hire. Keep this value when wages rise so membership history remains accurate. Previously wage-ceiling-excluded employees whose review wages are above ₹15,000 and up to ₹25,000 are covered from 17 September 2026 (or their later joining date), even while the earlier exclusion remains recorded. September uses ₹15,000 through 16 September and ₹25,000 from 17 September."
+  ],
+  [
+    "For DIFC pension members, record the reviewed qualifying-scheme top-up below, including zero with its assessment reference, or a documented exemption."
+  ],
+  [
+    "For each reporting month, record a verified opening baseline dated exactly the previous month-end. Include cumulative unpaid service and gratuity already paid; confirm zero values against the employee’s records. An older baseline does not roll forward automatically."
+  ],
+  [
+    "Forgot password?"
+  ],
+  [
+    "Full Name"
+  ],
+  [
+    "GBP — British Pound"
+  ],
+  [
+    "GCC authority approval reference"
+  ],
+  [
+    "GCC employee rate (%)"
+  ],
+  [
+    "GCC employer rate (%)"
+  ],
+  [
+    "GCC extension of protection"
+  ],
+  [
+    "GCC government rate (%)"
+  ],
+  [
+    "GCC maximum salary"
+  ],
+  [
+    "GCC minimum salary"
+  ],
+  [
+    "GCC rates effective from"
+  ],
+  [
+    "GCC rates effective until"
+  ],
+  [
+    "Gender: \"{{value0}}\" is not valid — use male, female, or other"
+  ],
+  [
+    "Gender: male, female, or other"
+  ],
+  [
+    "General"
+  ],
+  [
+    "Generate PF, ESI, PT, and TDS returns for compliance filing"
+  ],
+  [
+    "Go Back"
+  ],
+  [
+    "Go to Dashboard"
+  ],
+  [
+    "Go to Employees"
+  ],
+  [
+    "Go to login"
+  ],
+  [
+    "Go to Payroll"
+  ],
+  [
+    "Go to Settings"
+  ],
+  [
+    "Government"
+  ],
+  [
+    "GPSSA — existing regime"
+  ],
+  [
+    "GPSSA — new regime"
+  ],
+  [
+    "Gratuity liability opening history"
+  ],
+  [
+    "Gratuity liability reporting month"
+  ],
+  [
+    "Gratuity settlements paid through baseline"
+  ],
+  [
+    "Gross Salary"
+  ],
+  [
+    "GSTIN (optional)"
+  ],
+  [
+    "Gujarat"
+  ],
+  [
+    "HDFC Bank"
+  ],
+  [
+    "Hide password"
+  ],
+  [
+    "Historical payroll uses the ₹15,000 wage ceiling before 17 September 2026. September 2026 uses the earlier ceiling for 1–16 September and the revised ceiling for 17–30 September. From 17 September, custom caps cannot reduce contributions below the statutory minimum. Employer contributions are not employee wage deductions."
+  ],
+  [
+    "History verified as of"
+  ],
+  [
+    "Housing"
+  ],
+  [
+    "ID Proof"
+  ],
+  [
+    "Identity proof"
+  ],
+  [
+    "If you don't have an account, please reach out to your HR administrator to get access to the payroll system."
+  ],
+  [
+    "IFSC Code"
+  ],
+  [
+    "IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234)"
+  ],
+  [
+    "IFSC: \"{{value0}}\" is not valid — expected 11 characters like HDFC0001234 (4 letters + 0 + 6 letters/digits)"
+  ],
+  [
+    "ILOE and health insurance"
+  ],
+  [
+    "ILOE exemption reason"
+  ],
+  [
+    "ILOE payment arrangement"
+  ],
+  [
+    "ILOE payment frequency"
+  ],
+  [
+    "ILOE policy reference"
+  ],
+  [
+    "ILOE policy starts on"
+  ],
+  [
+    "ILOE policy term"
+  ],
+  [
+    "Import Employees"
+  ],
+  [
+    "Import failed"
+  ],
+  [
+    "Import More"
+  ],
+  [
+    "Import Results"
+  ],
+  [
+    "Importing employees..."
+  ],
+  [
+    "IMPS (instant, up to ₹5L)"
+  ],
+  [
+    "In full"
+  ],
+  [
+    "Include an Employee Code or Email column to match employees."
+  ],
+  [
+    "Include EDLI charges (0.5%)"
+  ],
+  [
+    "Include EVP allowance records (confirm bank acceptance)"
+  ],
+  [
+    "Include PF Admin charges (0.5%)"
+  ],
+  [
+    "Include weekends (all calendar days)"
+  ],
+  [
+    "Included in the negotiated CTC. Gross plus employer contributions = {{value0}} / month. Employee deductions come from gross."
+  ],
+  [
+    "Includes all payroll employees and their current annual CTC. Enter a salary for employees with a blank CTC; blank rows are skipped on import. All rows with a CTC will be updated using the selected salary structure."
+  ],
+  [
+    "Income Tax / TDS (est.)"
+  ],
+  [
+    "Indefinite"
+  ],
+  [
+    "Inputs locked"
+  ],
+  [
+    "INR — Indian Rupee"
+  ],
+  [
+    "Invalid OTP"
+  ],
+  [
+    "Joined as {{value0}} in {{value1}}"
+  ],
+  [
+    "Joining Date",
+    "Joining date"
+  ],
+  [
+    "Jurisdiction",
+    "Jurisdiction:"
+  ],
+  [
+    "Karnataka"
+  ],
+  [
+    "Key ID"
+  ],
+  [
+    "Key Secret"
+  ],
+  [
+    "Key Secret (rotate)"
+  ],
+  [
+    "Keyboard Shortcuts"
+  ],
+  [
+    "Last Name"
+  ],
+  [
+    "Last name must not contain numbers or special characters"
+  ],
+  [
+    "Last verified: {{value0}}"
+  ],
+  [
+    "Latest evidence: {{value0}} · {{value1}} · AED {{value2}}{{value3}}"
+  ],
+  [
+    "Legal Name"
+  ],
+  [
+    "Let's get your organization ready in 3 easy steps"
+  ],
+  [
+    "Letters, digits, dots, dashes or underscores only"
+  ],
+  [
+    "Letters, spaces, and . , & - only (no numbers)"
+  ],
+  [
+    "Letters, spaces, apostrophes, hyphens and periods only"
+  ],
+  [
+    "Light"
+  ],
+  [
+    "Link an existing EmpCloud employee in this organisation to enable payslips. The linked account must have the same email as this employee."
+  ],
+  [
+    "Linked EmpCloud employee"
+  ],
+  [
+    "Linked EmpCloud user {{value0}}"
+  ],
+  [
+    "Live mode"
+  ],
+  [
+    "Loading liability report…"
+  ],
+  [
+    "Lock {{value0}} · Approve {{value1}} · Pay {{value2}}"
+  ],
+  [
+    "Lock inputs by"
+  ],
+  [
+    "Lock inputs days before payment due"
+  ],
+  [
+    "Lock inputs for approval"
+  ],
+  [
+    "Locked"
+  ],
+  [
+    "Login"
+  ],
+  [
+    "Login failed"
+  ],
+  [
+    "Login failed. Check your credentials."
+  ],
+  [
+    "Logo removed"
+  ],
+  [
+    "Logo updated — it will appear on payslips"
+  ],
+  [
+    "Logo upload failed"
+  ],
+  [
+    "LOP: {{value0}} days"
+  ],
+  [
+    "Maharashtra"
+  ],
+  [
+    "Mark as Paid"
+  ],
+  [
+    "Marked as complete"
+  ],
+  [
+    "Marked as incomplete"
+  ],
+  [
+    "Match key: Employee Code (or Email). Blank cells are left unchanged."
+  ],
+  [
+    "Maximum 500 employees per import"
+  ],
+  [
+    "Memory"
+  ],
+  [
+    "Min 8 characters"
+  ],
+  [
+    "missing"
+  ],
+  [
+    "Missing Employee Code and Email — provide at least one to match an employee"
+  ],
+  [
+    "Missing: {{value0}}{{value1}}"
+  ],
+  [
+    "Mode"
+  ],
+  [
+    "Monthly allowances"
+  ],
+  [
+    "Monthly Basic",
+    "Monthly basic"
+  ],
+  [
+    "Monthly basic salary"
+  ],
+  [
+    "Monthly Breakdown (from structure)"
+  ],
+  [
+    "Monthly contribution statement for ESIC"
+  ],
+  [
+    "Monthly employer health insurance cost"
+  ],
+  [
+    "Monthly EPF (Employee)"
+  ],
+  [
+    "Monthly Gross"
+  ],
+  [
+    "Monthly PF wages at eligibility review (₹)"
+  ],
+  [
+    "Monthly UAE gratuity liability"
+  ],
+  [
+    "Monthly VPF (Employee)"
+  ],
+  [
+    "Name"
+  ],
+  [
+    "Nationality"
+  ],
+  [
+    "Nationality (ISO country code)"
+  ],
+  [
+    "navigate"
+  ],
+  [
+    "Navigation"
+  ],
+  [
+    "Needs configuration before payroll. The monthly salary total is calculated from the UAE basic salary and fixed allowances."
+  ],
+  [
+    "Needs configuration. Add jurisdiction, salary, pension and benefit details before running UAE payroll."
+  ],
+  [
+    "Needs review"
+  ],
+  [
+    "NEFT/RTGS salary transfer file"
+  ],
+  [
+    "Net {{value0}}"
+  ],
+  [
+    "Net AED {{value0}} · {{value1}}"
+  ],
+  [
+    "New Regime (Default)"
+  ],
+  [
+    "Nil"
+  ],
+  [
+    "No — no PT (e.g. Delhi/Haryana)"
+  ],
+  [
+    "No — skip TDS for this employee"
+  ],
+  [
+    "No audit logs yet"
+  ],
+  [
+    "No computed payroll runs yet"
+  ],
+  [
+    "No data rows found in CSV"
+  ],
+  [
+    "No employees yet — downloaded an empty template"
+  ],
+  [
+    "No logo"
+  ],
+  [
+    "No logs match your filters"
+  ],
+  [
+    "No payouts yet. Click \"Disburse via Razorpay\" to push this run."
+  ],
+  [
+    "No payslip data to break down yet."
+  ],
+  [
+    "No recorded exclusion"
+  ],
+  [
+    "No statutory pension"
+  ],
+  [
+    "No UAE employees in this reporting period."
+  ],
+  [
+    "None"
+  ],
+  [
+    "None / not recorded"
+  ],
+  [
+    "Normal daily working hours"
+  ],
+  [
+    "not"
+  ],
+  [
+    "Not a valid PAN"
+  ],
+  [
+    "Not a valid TAN"
+  ],
+  [
+    "Not applicable"
+  ],
+  [
+    "Not configured"
+  ],
+  [
+    "Not deducted"
+  ],
+  [
+    "Not linked"
+  ],
+  [
+    "Not registered"
+  ],
+  [
+    "Note added"
+  ],
+  [
+    "Note category"
+  ],
+  [
+    "Note deleted"
+  ],
+  [
+    "Note: this run is currently marked as"
+  ],
+  [
+    "Notes",
+    "Notes:"
+  ],
+  [
+    "Notifications"
+  ],
+  [
+    "Notify employees of tax regime selection deadline"
+  ],
+  [
+    "of {{value0}} heap | {{value1}} RSS"
+  ],
+  [
+    "Offboarding started"
+  ],
+  [
+    "Offer Letter",
+    "Offer letter"
+  ],
+  [
+    "On Full Basic"
+  ],
+  [
+    "only if you need to tune the rate or rupee cap independently."
+  ],
+  [
+    "Open command palette"
+  ],
+  [
+    "Optional Fields"
+  ],
+  [
+    "or drag and drop here"
+  ],
+  [
+    "Organization and payroll configuration"
+  ],
+  [
+    "Organization created"
+  ],
+  [
+    "Organization Details"
+  ],
+  [
+    "Other verified ineligibility"
+  ],
+  [
+    "OTP Code"
+  ],
+  [
+    "OTP sent to your email (check console in dev mode)"
+  ],
+  [
+    "Page not found"
+  ],
+  [
+    "Pages"
+  ],
+  [
+    "Paid by the company on top of CTC. Total Cost to Company = {{value0}} / month."
+  ],
+  [
+    "Paid days:"
+  ],
+  [
+    "PAN (AAAAA9999A) and IFSC are validated; bad rows are skipped."
+  ],
+  [
+    "PAN Card"
+  ],
+  [
+    "PAN must be 10 characters: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)"
+  ],
+  [
+    "PAN must match the format AAAAA9999A"
+  ],
+  [
+    "PAN Number"
+  ],
+  [
+    "PAN: \"{{value0}}\" is not valid — expected format ABCDE1234F"
+  ],
+  [
+    "Parsing..."
+  ],
+  [
+    "Part of the EMP HRMS ecosystem"
+  ],
+  [
+    "Password reset! You can now log in."
+  ],
+  [
+    "Paste secret"
+  ],
+  [
+    "Pay date: {{value0}}"
+  ],
+  [
+    "Pay Day (day of month)"
+  ],
+  [
+    "Pay failed"
+  ],
+  [
+    "Payment"
+  ],
+  [
+    "Payment due by"
+  ],
+  [
+    "Payment employee"
+  ],
+  [
+    "Payment evidence recorded"
+  ],
+  [
+    "Payment reconciliation"
+  ],
+  [
+    "Payouts"
+  ],
+  [
+    "Payroll Alerts ({{value0}})"
+  ],
+  [
+    "Payroll calendar"
+  ],
+  [
+    "Payroll Created"
+  ],
+  [
+    "Payroll cutoffs"
+  ],
+  [
+    "Payroll cutoffs and reminders"
+  ],
+  [
+    "Payroll inputs locked for approval"
+  ],
+  [
+    "Payroll marked as paid"
+  ],
+  [
+    "Payroll Paid"
+  ],
+  [
+    "Payroll reopened for corrections"
+  ],
+  [
+    "Payroll reverted to draft — you can now recompute"
+  ],
+  [
+    "Payroll run cancelled"
+  ],
+  [
+    "Payroll run not found."
+  ],
+  [
+    "Payslip Rounding"
+  ],
+  [
+    "Payslip: {{value0}} net ({{value1}})"
+  ],
+  [
+    "PDF, JPG, PNG, DOC up to 10MB"
+  ],
+  [
+    "Pending TDS estimate"
+  ],
+  [
+    "Pension authority and regime"
+  ],
+  [
+    "Pension authority exemption reference"
+  ],
+  [
+    "Pension authority exemption reference (required for UAE / GCC nationals)"
+  ],
+  [
+    "Pension authority reference"
+  ],
+  [
+    "Pension due:"
+  ],
+  [
+    "Pension registration"
+  ],
+  [
+    "Pension salary reference year"
+  ],
+  [
+    "Pension scheme"
+  ],
+  [
+    "Pension sector"
+  ],
+  [
+    "Performance"
+  ],
+  [
+    "Permanent"
+  ],
+  [
+    "Permanently delete"
+  ],
+  [
+    "Personal"
+  ],
+  [
+    "Personal Information"
+  ],
+  [
+    "PF Admin (0.5%)"
+  ],
+  [
+    "PF Calculation Method"
+  ],
+  [
+    "PF eligibility review wages"
+  ],
+  [
+    "PF Eligibility Review Wages: enter a non-negative amount"
+  ],
+  [
+    "PF Establishment Code"
+  ],
+  [
+    "PF exclusion reason"
+  ],
+  [
+    "PF Membership Date"
+  ],
+  [
+    "PF membership start"
+  ],
+  [
+    "PF Rate"
+  ],
+  [
+    "PF Rate (%)"
+  ],
+  [
+    "PF Rate: \"{{value0}}\" is not valid — enter a number between 0 and 100"
+  ],
+  [
+    "PF review wages are the fixed monthly statutory wages at the 17 September 2026 review or later entry. Eligible wage-ceiling exclusions gain coverage from that date."
+  ],
+  [
+    "Phone must only contain digits, spaces, and + - ( )"
+  ],
+  [
+    "Pick how PF should be calculated for your organization. Most companies use one of the two named presets — open"
+  ],
+  [
+    "Pin ₹ / month"
+  ],
+  [
+    "Pin a fixed ₹ / month for this employee; blank follows the structure %"
+  ],
+  [
+    "Pincode"
+  ],
+  [
+    "Please enter both your email and password"
+  ],
+  [
+    "Please enter CTC for at least one employee"
+  ],
+  [
+    "Please select a salary structure"
+  ],
+  [
+    "Please select salary structure"
+  ],
+  [
+    "Please upload a CSV file"
+  ],
+  [
+    "Preparing template..."
+  ],
+  [
+    "Preserved gratuity as of"
+  ],
+  [
+    "Preserved gratuity before enrollment"
+  ],
+  [
+    "Press"
+  ],
+  [
+    "Preview: {{value0}}({{value1}} employees)"
+  ],
+  [
+    "Private"
+  ],
+  [
+    "Probation ends on"
+  ],
+  [
+    "Process salaries, manage tax compliance, generate payslips, handle reimbursements, and track loans -- all in one place."
+  ],
+  [
+    "Processed",
+    "processed"
+  ],
+  [
+    "Professional Tax (est.){{value0}}"
+  ],
+  [
+    "Professional Tax return for state filing"
+  ],
+  [
+    "Profile completion"
+  ],
+  [
+    "Profile effective from"
+  ],
+  [
+    "Profile from:"
+  ],
+  [
+    "Profile history ({{value0}})"
+  ],
+  [
+    "PT Return"
+  ],
+  [
+    "Push every payslip on this run to Razorpay as a queued payout?"
+  ],
+  [
+    "Quarterly"
+  ],
+  [
+    "Queued"
+  ],
+  [
+    "Rate (%)"
+  ],
+  [
+    "Raw Health Response"
+  ],
+  [
+    "Razorpay batch: {{value0}} queued{{value1}}{{value2}}."
+  ],
+  [
+    "Razorpay connected ({{value0}} mode)"
+  ],
+  [
+    "Razorpay disbursement failed"
+  ],
+  [
+    "Razorpay ID"
+  ],
+  [
+    "Razorpay Payouts"
+  ],
+  [
+    "Razorpay settings saved"
+  ],
+  [
+    "RazorpayX Disbursement"
+  ],
+  [
+    "Re-run / fill gaps"
+  ],
+  [
+    "Re-run this payroll?"
+  ],
+  [
+    "Reading file?"
+  ],
+  [
+    "Reason for reopening payroll"
+  ],
+  [
+    "Recalculating…"
+  ],
+  [
+    "Receiving bank format"
+  ],
+  [
+    "Recent Payslips"
+  ],
+  [
+    "Reconcile payments"
+  ],
+  [
+    "Record bank response"
+  ],
+  [
+    "Record bank responses and actual payment evidence. Accepted or submitted files are not proof that wages were paid. Use the employee’s current confirmed paid amount, not a repeated payment increment."
+  ],
+  [
+    "Recorded employment end date"
+  ],
+  [
+    "Recorded employment end date (for final settlement)"
+  ],
+  [
+    "Recorded EPS exclusion"
+  ],
+  [
+    "Recorded EPS member"
+  ],
+  [
+    "Recorded EPS membership"
+  ],
+  [
+    "Recorded PF exclusion"
+  ],
+  [
+    "Recorded PF exclusion?"
+  ],
+  [
+    "Refresh"
+  ],
+  [
+    "Refunded"
+  ],
+  [
+    "Registered Address"
+  ],
+  [
+    "Registered Address is required"
+  ],
+  [
+    "Registered pension contribution salary"
+  ],
+  [
+    "Registered pension salary"
+  ],
+  [
+    "Reload Page"
+  ],
+  [
+    "Reload saved inputs"
+  ],
+  [
+    "Remember me"
+  ],
+  [
+    "Remove allowance {{value0}}"
+  ],
+  [
+    "Reopen inputs"
+  ],
+  [
+    "Replace logo"
+  ],
+  [
+    "Report totals"
+  ],
+  [
+    "Reporting month"
+  ],
+  [
+    "Required columns: Employee ID, Annual CTC"
+  ],
+  [
+    "Required Fields"
+  ],
+  [
+    "Rerun Payroll"
+  ],
+  [
+    "Reset Password"
+  ],
+  [
+    "Reset totals (gross / deductions / net) to zero"
+  ],
+  [
+    "Response time: {{value0}} | Environment: {{value1}} | Version: {{value2}}"
+  ],
+  [
+    "Restrict to statutory ceiling (currently ₹25,000)"
+  ],
+  [
+    "Resume"
+  ],
+  [
+    "Retry failed"
+  ],
+  [
+    "Retry submitted"
+  ],
+  [
+    "Reversed"
+  ],
+  [
+    "Revert the run to"
+  ],
+  [
+    "Revert to Draft"
+  ],
+  [
+    "Revert to draft? This will delete all computed payslips for this run so you can fix data and recompute."
+  ],
+  [
+    "Reverted to draft — fix data and recompute"
+  ],
+  [
+    "Review and approve"
+  ],
+  [
+    "Review and lock"
+  ],
+  [
+    "Review the saved calculation and approve below. An administrator can reopen this run with a recorded reason."
+  ],
+  [
+    "Reviewed annual benefit wage (ADGM)"
+  ],
+  [
+    "Revise"
+  ],
+  [
+    "Round to nearest ₹1"
+  ],
+  [
+    "Round to nearest ₹10"
+  ],
+  [
+    "Round to nearest ₹100"
+  ],
+  [
+    "Row"
+  ],
+  [
+    "Row {{value0}}: {{value1}}"
+  ],
+  [
+    "Row: {{value0}}"
+  ],
+  [
+    "row(s) have validation warnings"
+  ],
+  [
+    "Rows are matched by Employee Code first, then Email."
+  ],
+  [
+    "rzp_test_XXXXXXXXXXXX"
+  ],
+  [
+    "Salary Assigned",
+    "Salary assigned"
+  ],
+  [
+    "Salary Details"
+  ],
+  [
+    "Salary due day next month (optional)"
+  ],
+  [
+    "Salary due:"
+  ],
+  [
+    "Salary History"
+  ],
+  [
+    "Salary increment letter"
+  ],
+  [
+    "Salary Revised",
+    "Salary revised"
+  ],
+  [
+    "Salary revised to {{value0}}/yr ({{value1}})"
+  ],
+  [
+    "Salary Revision"
+  ],
+  [
+    "Salary revision deleted"
+  ],
+  [
+    "Salary Structure"
+  ],
+  [
+    "Salary Structure *"
+  ],
+  [
+    "Save a Key Secret first, then test."
+  ],
+  [
+    "Save Bank Details"
+  ],
+  [
+    "Save Employee"
+  ],
+  [
+    "Save inputs and recalculate"
+  ],
+  [
+    "Save inputs and recalculate before approving this run."
+  ],
+  [
+    "Save profile"
+  ],
+  [
+    "Save Razorpay settings"
+  ],
+  [
+    "Save Statutory Details"
+  ],
+  [
+    "Saving evidence…"
+  ],
+  [
+    "Saving…"
+  ],
+  [
+    "Savings / gratuity scheme"
+  ],
+  [
+    "Savings due:"
+  ],
+  [
+    "Savings enrollment date"
+  ],
+  [
+    "Savings scheme"
+  ],
+  [
+    "Scheme exemption / election reference"
+  ],
+  [
+    "Search employee, code, or department…"
+  ],
+  [
+    "Search logs..."
+  ],
+  [
+    "Search pages, employees..."
+  ],
+  [
+    "Searching organisation employees…"
+  ],
+  [
+    "Section 206AA — when PAN is missing on both the payroll profile and the EmpCloud employee record, TDS defaults to a flat 20% of annual gross. Ask these employees to update their PAN, then re-run to recompute at slab rates."
+  ],
+  [
+    "Select a file"
+  ],
+  [
+    "Select a payroll run first"
+  ],
+  [
+    "Select a structure to see the breakdown."
+  ],
+  [
+    "Select if applicable"
+  ],
+  [
+    "Select Structure"
+  ],
+  [
+    "Selecting employer collection does not create a recurring deduction. Enter each actual policy premium in the payroll period."
+  ],
+  [
+    "Self-Service"
+  ],
+  [
+    "Send OTP"
+  ],
+  [
+    "Server status and diagnostics"
+  ],
+  [
+    "Server unreachable"
+  ],
+  [
+    "Service and settlement history evidence"
+  ],
+  [
+    "Sets the Total Working Days each payroll run divides present / paid days by. With \"Include weekends\", Sat/Sun count as paid rest days — they're never treated as Loss of Pay. Holidays are subtracted either way."
+  ],
+  [
+    "Settings sections"
+  ],
+  [
+    "Settings Updated"
+  ],
+  [
+    "Setup Your Payroll"
+  ],
+  [
+    "SGD — Singapore Dollar"
+  ],
+  [
+    "Sharjah Social Security Fund"
+  ],
+  [
+    "Sharma"
+  ],
+  [
+    "Shift worker"
+  ],
+  [
+    "Show keyboard shortcuts"
+  ],
+  [
+    "Show password"
+  ],
+  [
+    "Showing {{value0}}–{{value1}} of {{value2}}"
+  ],
+  [
+    "Showing first 50 of {{value0}} rows"
+  ],
+  [
+    "Shown at the top of every payslip for this organization. PNG, JPG, or SVG up to 4MB."
+  ],
+  [
+    "Sign in"
+  ],
+  [
+    "Sign in to manage your payroll"
+  ],
+  [
+    "Skip for now"
+  ],
+  [
+    "so you can re-compute"
+  ],
+  [
+    "Software Engineer"
+  ],
+  [
+    "Something went wrong"
+  ],
+  [
+    "Source Account Number"
+  ],
+  [
+    "SSO login failed. Please try logging in manually."
+  ],
+  [
+    "Start from your current data"
+  ],
+  [
+    "State"
+  ],
+  [
+    "State (for PT)"
+  ],
+  [
+    "State (PT override)"
+  ],
+  [
+    "State for PT (override)"
+  ],
+  [
+    "Status"
+  ],
+  [
+    "Statutory"
+  ],
+  [
+    "Statutory details updated"
+  ],
+  [
+    "Statutory minimum"
+  ],
+  [
+    "Statutory Overrides"
+  ],
+  [
+    "Statutory Registration"
+  ],
+  [
+    "Statutory Reports"
+  ],
+  [
+    "Streamline payroll management"
+  ],
+  [
+    "Structure"
+  ],
+  [
+    "Successfully Created"
+  ],
+  [
+    "Successfully imported {{value0}} employees"
+  ],
+  [
+    "System"
+  ],
+  [
+    "System Health"
+  ],
+  [
+    "System is {{value0}}"
+  ],
+  [
+    "Tally"
+  ],
+  [
+    "Tamil Nadu"
+  ],
+  [
+    "Tax & Social Security"
+  ],
+  [
+    "Tax & Statutory"
+  ],
+  [
+    "Tax Regime: \"{{value0}}\" is not valid — use old or new"
+  ],
+  [
+    "TDS Deducted"
+  ],
+  [
+    "TDS Summary — {{value0}}"
+  ],
+  [
+    "TechNova Solutions"
+  ],
+  [
+    "TechNova Solutions Pvt. Ltd."
+  ],
+  [
+    "Telangana"
+  ],
+  [
+    "Template & Instructions"
+  ],
+  [
+    "Temporary"
+  ],
+  [
+    "Tenure"
+  ],
+  [
+    "Terminate"
+  ],
+  [
+    "Test Connection"
+  ],
+  [
+    "Test mode"
+  ],
+  [
+    "The compute excluded these employees. Most common reasons: no salary structure assigned, joined after the period, exited before the period, or no attendance recorded."
+  ],
+  [
+    "The file needs at least one employee row."
+  ],
+  [
+    "The page you're looking for doesn't exist or has been moved."
+  ],
+  [
+    "The payroll run record itself"
+  ],
+  [
+    "This employee is included only when Final settlement is selected below."
+  ],
+  [
+    "This may take a moment for large imports"
+  ],
+  [
+    "this payroll run"
+  ],
+  [
+    "This payroll run changed while you were editing. Reload the saved inputs and reapply your changes before saving."
+  ],
+  [
+    "This permanently removes this past salary record from the history. Already-computed payslips are not affected. This cannot be undone."
+  ],
+  [
+    "This run has no complete UAE calculation snapshot. Configure the employees’ UAE profiles and recalculate a draft before approval or reporting."
+  ],
+  [
+    "This run is currently marked as"
+  ],
+  [
+    "This will:"
+  ],
+  [
+    "Time"
+  ],
+  [
+    "Timeline"
+  ],
+  [
+    "to confirm"
+  ],
+  [
+    "Total cost"
+  ],
+  [
+    "Total Employer Contribution / month"
+  ],
+  [
+    "Total Rows"
+  ],
+  [
+    "Traditional gratuity"
+  ],
+  [
+    "Try again"
+  ],
+  [
+    "Twice a month"
+  ],
+  [
+    "Type"
+  ],
+  [
+    "UAE gratuity liability"
+  ],
+  [
+    "UAE payroll calendar"
+  ],
+  [
+    "UAE payroll configuration"
+  ],
+  [
+    "UAE payroll is supported from June 2026 onward."
+  ],
+  [
+    "UAE payroll is supported from June 2026 onward. Review effective employee profiles and this period’s inputs before creating the draft."
+  ],
+  [
+    "UAE payroll profile"
+  ],
+  [
+    "UAE payroll profile saved"
+  ],
+  [
+    "UAE payroll recalculated. Review the updated amounts before approval."
+  ],
+  [
+    "UAE payslip calendar year"
+  ],
+  [
+    "UAE payslips"
+  ],
+  [
+    "UAE payslips could not be loaded. Refresh to try again."
+  ],
+  [
+    "UAN / PF Number"
+  ],
+  [
+    "Unable to download salary template"
+  ],
+  [
+    "Unable to load the liability report."
+  ],
+  [
+    "Unavailable"
+  ],
+  [
+    "Update"
+  ],
+  [
+    "Update ({{value0}} rows)"
+  ],
+  [
+    "Update {{value0}}"
+  ],
+  [
+    "Update failed"
+  ],
+  [
+    "Updated {{value0}} employee(s)"
+  ],
+  [
+    "Updated {{value0}} employee(s), {{value1}} failed"
+  ],
+  [
+    "Updated salary for {{value0}} employee(s)"
+  ],
+  [
+    "Updating..."
+  ],
+  [
+    "Upload CSV"
+  ],
+  [
+    "Upload Document"
+  ],
+  [
+    "Upload failed"
+  ],
+  [
+    "Upload logo"
+  ],
+  [
+    "Uptime"
+  ],
+  [
+    "USD — US Dollar"
+  ],
+  [
+    "Use default (no rounding)"
+  ],
+  [
+    "Use existing membership rules"
+  ],
+  [
+    "Use reviewed contribution amounts for a specific month"
+  ],
+  [
+    "Use statutory ceiling (currently ₹25,000)"
+  ],
+  [
+    "Use the authority’s registered contribution salary and applicable salary year. This is not prorated earned pay."
+  ],
+  [
+    "Use work location / org default"
+  ],
+  [
+    "Uttar Pradesh"
+  ],
+  [
+    "Vehicle"
+  ],
+  [
+    "Verified"
+  ],
+  [
+    "Verified exemption"
+  ],
+  [
+    "Verified gratuity history is available"
+  ],
+  [
+    "Verify {{value0}}"
+  ],
+  [
+    "Vested: {{value0}} → {{value1}}"
+  ],
+  [
+    "View / print"
+  ],
+  [
+    "View / print payslip"
+  ],
+  [
+    "View Employees"
+  ],
+  [
+    "Voluntary PF"
+  ],
+  [
+    "Wage Basis"
+  ],
+  [
+    "Wage Protection System"
+  ],
+  [
+    "Wages above entry ceiling"
+  ],
+  [
+    "We'll create a standard Indian CTC structure with Basic (40%), HRA (50% of Basic), and Special Allowance."
+  ],
+  [
+    "Webhook Secret"
+  ],
+  [
+    "Webhook Secret (rotate)"
+  ],
+  [
+    "Weekdays only (Mon–Fri)"
+  ],
+  [
+    "Welcome back"
+  ],
+  [
+    "Welcome back, {{value0}}!"
+  ],
+  [
+    "Welcome@123"
+  ],
+  [
+    "West Bengal"
+  ],
+  [
+    "When enabled, the agreed CTC is split into gross earnings and employer PF, ESI, EDLI and admin contributions. Employee PF and other employee deductions are then deducted from gross earnings to calculate net pay. When disabled, employer contributions are paid on top of gross earnings."
+  ],
+  [
+    "When off, the Push-to-Razorpay button on payroll runs is hidden."
+  ],
+  [
+    "When on, no Professional Tax is deducted for ANY employee in this organisation, regardless of per-employee settings. Use this for states with no PT (e.g. Delhi, Haryana) or if your org doesn't withhold PT. Off (default) keeps PT computing per the state slab."
+  ],
+  [
+    "will permanently remove:"
+  ],
+  [
+    "Work pattern"
+  ],
+  [
+    "Working Days Basis"
+  ],
+  [
+    "WPS account"
+  ],
+  [
+    "WPS bank export"
+  ],
+  [
+    "WPS employee / labour ID"
+  ],
+  [
+    "WPS employee ID"
+  ],
+  [
+    "WPS employer ID"
+  ],
+  [
+    "WPS exemption approval reference"
+  ],
+  [
+    "WPS exemption reason"
+  ],
+  [
+    "WPS file downloaded. Submit it through your bank and record the response below."
+  ],
+  [
+    "WPS IBAN / account number"
+  ],
+  [
+    "year missing"
+  ],
+  [
+    "Yes — apply state slab"
+  ],
+  [
+    "Yes — specify recorded reason"
+  ],
+  [
+    "Yes — withhold monthly TDS"
+  ],
+  [
+    "Yes, re-run"
+  ],
+  [
+    "Yes/No columns: TDS, Professional Tax, Provident Fund, Recorded PF Exclusion, Recorded EPS Member, ESI."
+  ],
+  [
+    "You can add employees now or skip and do it later from the Employees page."
+  ],
+  [
+    "You're all set!"
+  ],
+  [
+    "you@company.com"
+  ],
+  [
+    "Your organization is ready. Start by adding employees and running your first payroll."
+  ],
+  [
+    "YTD Summary"
+  ],
+  [
+    "Zoho"
+  ],
+  [
+    ", verified at {{date}}"
+  ],
+  [
+    "12% of PF wages, capped at ₹25,000/month: up to ₹3,000 employee PF for a full month under the revised ceiling."
+  ],
+  [
+    "12% of actual PF wages, without the EPF wage ceiling. EPS and EDLI retain their statutory ceilings."
+  ],
+  [
+    "29AABCT1234F1ZP"
+  ],
+  [
+    "AABCT1234F"
+  ],
+  [
+    "ABCD12345E"
+  ],
+  [
+    "ABCDE1234F"
+  ],
+  [
+    "ABCPS1234F"
+  ],
+  [
+    "AE, IN, SA…"
+  ],
+  [
+    "All {{count}} employee payslips for this period"
+  ],
+  [
+    "BGBNG/12345/009"
+  ],
+  [
+    "BLRT12345A"
+  ],
+  [
+    "Click Compute to calculate"
+  ],
+  [
+    "Company logo"
+  ],
+  [
+    "Compliance"
+  ],
+  [
+    "Confirmed paid: {{value0}} · Net due: {{value1}}"
+  ],
+  [
+    "Connected: {{value0}}{{value1}}."
+  ],
+  [
+    "Cost to company"
+  ],
+  [
+    "DIFC DEWS"
+  ],
+  [
+    "Delete all {{count}} computed payslips for this run"
+  ],
+  [
+    "Deleting {{run}} will permanently remove:"
+  ],
+  [
+    "EDLI (0.5%)"
+  ],
+  [
+    "EMP009"
+  ],
+  [
+    "Estimated before deductions"
+  ],
+  [
+    "Final settlement: gratuity {{value0}}, leave {{value1}}, notice {{value2}}. Due {{value3}}."
+  ],
+  [
+    "HDFC0001234"
+  ],
+  [
+    "HRA"
+  ],
+  [
+    "ID: {{value0}}"
+  ],
+  [
+    "ILOE"
+  ],
+  [
+    "Latest evidence: {{value0}} · {{value1}} · {{value2}}{{value3}}"
+  ],
+  [
+    "Loans & advances"
+  ],
+  [
+    "Multi-currency"
+  ],
+  [
+    "No"
+  ],
+  [
+    "No payment evidence"
+  ],
+  [
+    "No payslips match {{query}}"
+  ],
+  [
+    "No payslips yet"
+  ],
+  [
+    "Not assigned"
+  ],
+  [
+    "Not covered"
+  ],
+  [
+    "PAN"
+  ],
+  [
+    "PF ECR"
+  ],
+  [
+    "Payroll not yet computed"
+  ],
+  [
+    "Payslip generation"
+  ],
+  [
+    "RTGS (≥ ₹2L)"
+  ],
+  [
+    "Razorpay batch: queued {{value0}}, skipped {{value1}}, failed {{value2}}."
+  ],
+  [
+    "Revert the run to draft so you can recompute"
+  ],
+  [
+    "Review CTC allocation"
+  ],
+  [
+    "Salary processing"
+  ],
+  [
+    "Since {{date}}"
+  ],
+  [
+    "Tax computation"
+  ],
+  [
+    "This run is marked as paid. Bank transfers already made will not be reversed because they are outside this system."
+  ],
+  [
+    "This run is marked as paid. Re-running changes recorded payslip data only; actual bank transfers are not reversed."
+  ],
+  [
+    "Tune rate, wage basis and rupee cap independently below."
+  ],
+  [
+    "Type DELETE to confirm"
+  ],
+  [
+    "UAN"
+  ],
+  [
+    "Unknown Country"
+  ],
+  [
+    "{{value0}} · Net {{value1}} · {{value2}}"
+  ],
+  [
+    "{{value0}} — {{value1}}"
+  ],
+  [
+    "{{value0}}: {{value1}}"
+  ],
+  [
+    "{{value0}}{{value1}}{{value2}}"
+  ],
+  [
+    "· EMI"
+  ],
+  [
+    "No documents uploaded yet"
+  ],
+  [
+    "No notes yet"
+  ],
+  [
+    " (Set SMTP credentials or SENDGRID_API_KEY on the server.)"
+  ],
+  [
+    " (actual PF wages)"
+  ],
+  [
+    " (not covered)"
+  ],
+  [
+    " (not deducted)"
+  ],
+  [
+    " (period-specific ceilings)"
+  ],
+  [
+    " ({{amount}} ceiling)"
+  ],
+  [
+    "({{count}}+ rows)"
+  ],
+  [
+    ", +{{count}} more"
+  ],
+  [
+    "All employee wages reconciled."
+  ],
+  [
+    "Awaiting payment evidence"
+  ],
+  [
+    "Degraded"
+  ],
+  [
+    "Employee wages still require reconciliation."
+  ],
+  [
+    "Failed to send payslip emails"
+  ],
+  [
+    "Healthy"
+  ],
+  [
+    "Met"
+  ],
+  [
+    "Net {{value0}} · {{value1}}"
+  ],
+  [
+    "Not met"
+  ],
+  [
+    "Check the {{count}} rows in this batch before retrying. {{pending}} subsequent rows were not submitted."
+  ],
+  [
+    "Could not read the employee file."
+  ],
+  [
+    "Enter a name for each fixed allowance."
+  ],
+  [
+    "Enter the UAE profile’s effective date."
+  ],
+  [
+    "Enter the employee’s two-letter nationality country code."
+  ],
+  [
+    "Monthly basic salary must be greater than zero."
+  ],
+  [
+    "No changes found. Rows with only an Employee Code/Email: {{count}}."
+  ],
+  [
+    "No data rows found in the file."
+  ],
+  [
+    "Normal daily working hours must be greater than 0 and no more than 12."
+  ],
+  [
+    "Row {{row}} [{{key}}]: {{message}}"
+  ],
+  [
+    "Unable to complete this UAE payroll action. Check the inputs and try again."
+  ],
+  [
+    "Choose a PF calculation preset. Most organizations use a named preset; select Custom only to adjust the rate or rupee cap independently."
+  ],
+  [
+    "Not recorded"
+  ],
+  [
+    "Use org default"
+  ],
+  [
+    "New Regime"
+  ],
+  [
+    "Covered"
+  ],
+  [
+    "Existing rules"
+  ],
+  [
+    "Member"
+  ],
+  [
+    "Excluded"
+  ],
+  [
+    "No TDS data for this run"
+  ],
+  [
+    "Imported {{value0}}/{{value1}} employees ({{value2}} errors)"
+  ],
+  [
+    "Establishment PF administration charge due: {{value0}}"
+  ],
+  [
+    "Joined {{date}}"
+  ],
+  [
+    "Missing CSV field: {{field}}"
+  ]
+]

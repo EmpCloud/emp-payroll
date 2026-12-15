@@ -1,3 +1,10 @@
+import {
+  payrollText,
+  usePayrollLanguage,
+  payrollLocale,
+  payrollEnum,
+  payrollError,
+} from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -37,6 +44,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export function GlobalEmployeeDetailPage() {
+  usePayrollLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -57,9 +65,13 @@ export function GlobalEmployeeDetailPage() {
         completed: !currentlyCompleted,
       });
       qc.invalidateQueries({ queryKey: ["global-employee", id] });
-      toast.success(currentlyCompleted ? "Marked as incomplete" : "Marked as complete");
+      toast.success(
+        currentlyCompleted
+          ? payrollText("Marked as incomplete")
+          : payrollText("Marked as complete"),
+      );
     } catch (err: any) {
-      toast.error("Failed to update checklist item");
+      toast.error(payrollText("Failed to update checklist item"));
     }
   };
 
@@ -69,16 +81,16 @@ export function GlobalEmployeeDetailPage() {
       await apiPut(`/global/employees/${id}`, { status: "active" });
       qc.invalidateQueries({ queryKey: ["global-employee", id] });
       qc.invalidateQueries({ queryKey: ["global-employees"] });
-      toast.success("Employee activated");
+      toast.success(payrollText("Employee activated"));
     } catch (err: any) {
-      toast.error("Failed to activate");
+      toast.error(payrollText("Failed to activate"));
     } finally {
       setActivating(false);
     }
   };
 
   const handleTerminate = async () => {
-    if (!confirm("Are you sure you want to start offboarding this employee?")) return;
+    if (!confirm(payrollText("Are you sure you want to start offboarding this employee?"))) return;
     setTerminating(true);
     try {
       await apiPost(`/global/employees/${id}/terminate`, {
@@ -86,9 +98,9 @@ export function GlobalEmployeeDetailPage() {
       });
       qc.invalidateQueries({ queryKey: ["global-employee", id] });
       qc.invalidateQueries({ queryKey: ["global-employees"] });
-      toast.success("Offboarding started");
+      toast.success(payrollText("Offboarding started"));
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Failed to terminate");
+      toast.error(payrollError(err, payrollText("Failed to terminate")));
     } finally {
       setTerminating(false);
     }
@@ -105,13 +117,13 @@ export function GlobalEmployeeDetailPage() {
   if (!emp) {
     return (
       <div className="py-12 text-center">
-        <p className="text-gray-500">Employee not found.</p>
+        <p className="text-gray-500">{payrollText("Employee not found.")}</p>
         <Button
           variant="outline"
           className="mt-4"
           onClick={() => navigate("/global-payroll/employees")}
         >
-          Back to Employees
+          {payrollText("Back to Employees")}
         </Button>
       </div>
     );
@@ -124,11 +136,11 @@ export function GlobalEmployeeDetailPage() {
       <div className="flex items-center gap-4">
         <Button variant="outline" size="sm" onClick={() => navigate("/global-payroll/employees")}>
           <ArrowLeft className="mr-1 h-4 w-4" />
-          Back
+          {payrollText("Back")}
         </Button>
         <PageHeader
           title={`${emp.first_name} ${emp.last_name}`}
-          description={`${emp.job_title} - ${emp.country?.name || "Unknown Country"}`}
+          description={`${emp.job_title} - ${emp.country?.name || payrollText("Unknown Country")}`}
         />
       </div>
 
@@ -151,11 +163,11 @@ export function GlobalEmployeeDetailPage() {
               {emp.employment_type === "eor"
                 ? "EOR"
                 : emp.employment_type === "direct_hire"
-                  ? "Direct Hire"
-                  : "Contractor"}
+                  ? payrollText("Direct Hire")
+                  : payrollText("Contractor")}
             </Badge>
             <span className="text-sm text-gray-500">
-              Compliance:{" "}
+              {payrollText("Compliance:")}{" "}
               <span
                 className={
                   emp.compliance_percentage >= 80
@@ -171,7 +183,7 @@ export function GlobalEmployeeDetailPage() {
             {emp.status === "onboarding" && (
               <Button size="sm" onClick={handleActivate} disabled={activating}>
                 {activating && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                Activate
+                {payrollText("Activate")}
               </Button>
             )}
             {(emp.status === "active" || emp.status === "onboarding") && (
@@ -183,7 +195,7 @@ export function GlobalEmployeeDetailPage() {
                 disabled={terminating}
               >
                 {terminating && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                Terminate
+                {payrollText("Terminate")}
               </Button>
             )}
           </div>
@@ -197,43 +209,47 @@ export function GlobalEmployeeDetailPage() {
             <CardContent className="p-6">
               <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
                 <User className="h-5 w-5" />
-                Personal Information
+                {payrollText("Personal Information")}
               </h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-gray-500">Full Name</p>
+                  <p className="text-gray-500">{payrollText("Full Name")}</p>
                   <p className="font-medium">
                     {emp.first_name} {emp.last_name}
                   </p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Email</p>
+                  <p className="text-gray-500">{payrollText("Email")}</p>
                   <p className="font-medium">{emp.email}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Job Title</p>
+                  <p className="text-gray-500">{payrollText("Job Title")}</p>
                   <p className="font-medium">{emp.job_title}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Department</p>
+                  <p className="text-gray-500">{payrollText("Department")}</p>
                   <p className="font-medium">{emp.department || "-"}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Contract Type</p>
-                  <p className="font-medium capitalize">{emp.contract_type?.replace("_", " ")}</p>
+                  <p className="text-gray-500">{payrollText("Contract Type")}</p>
+                  <p className="font-medium capitalize">{payrollEnum(emp.contract_type)}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Tax ID</p>
+                  <p className="text-gray-500">{payrollText("Tax ID")}</p>
                   <p className="font-medium">{emp.tax_id || "-"}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Start Date</p>
-                  <p className="font-medium">{new Date(emp.start_date).toLocaleDateString()}</p>
+                  <p className="text-gray-500">{payrollText("Start Date")}</p>
+                  <p className="font-medium">
+                    {new Date(emp.start_date).toLocaleDateString(payrollLocale())}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-gray-500">End Date</p>
+                  <p className="text-gray-500">{payrollText("End Date")}</p>
                   <p className="font-medium">
-                    {emp.end_date ? new Date(emp.end_date).toLocaleDateString() : "-"}
+                    {emp.end_date
+                      ? new Date(emp.end_date).toLocaleDateString(payrollLocale())
+                      : "-"}
                   </p>
                 </div>
               </div>
@@ -244,28 +260,29 @@ export function GlobalEmployeeDetailPage() {
             <CardContent className="p-6">
               <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
                 <CreditCard className="h-5 w-5" />
-                Compensation & Banking
+                {payrollText("Compensation & Banking")}
               </h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-gray-500">Salary</p>
+                  <p className="text-gray-500">{payrollText("Salary")}</p>
                   <p className="text-lg font-bold">
-                    {emp.salary_currency} {(Number(emp.salary_amount) / 100).toLocaleString()}
+                    {emp.salary_currency}{" "}
+                    {(Number(emp.salary_amount) / 100).toLocaleString(payrollLocale())}
                     <span className="text-sm font-normal text-gray-400">
                       /{emp.salary_frequency}
                     </span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Currency</p>
+                  <p className="text-gray-500">{payrollText("Currency")}</p>
                   <p className="font-medium">{emp.salary_currency}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Bank Name</p>
+                  <p className="text-gray-500">{payrollText("Bank Name")}</p>
                   <p className="font-medium">{emp.bank_name || "-"}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Bank Account</p>
+                  <p className="text-gray-500">{payrollText("Bank Account")}</p>
                   <p className="font-medium">
                     {emp.bank_account ? `****${emp.bank_account.slice(-4)}` : "-"}
                   </p>
@@ -284,38 +301,50 @@ export function GlobalEmployeeDetailPage() {
               <CardContent className="p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
                   <MapPin className="h-5 w-5" />
-                  {emp.country.name} - Compliance Rules
+                  {emp.country.name} {payrollText("- Compliance Rules")}
                 </h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <p className="text-gray-500">Notice Period</p>
-                    <p className="font-medium">{emp.country.notice_period_days} days</p>
+                    <p className="text-gray-500">{payrollText("Notice Period")}</p>
+                    <p className="font-medium">
+                      {payrollText("{{value0}} days", { value0: emp.country.notice_period_days })}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-gray-500">Probation</p>
-                    <p className="font-medium">{emp.country.probation_months} months</p>
+                    <p className="text-gray-500">{payrollText("Probation")}</p>
+                    <p className="font-medium">
+                      {payrollText("{{value0}} months", { value0: emp.country.probation_months })}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-gray-500">Annual Leave</p>
-                    <p className="font-medium">{emp.country.annual_leave_days} days</p>
+                    <p className="text-gray-500">{payrollText("Annual Leave")}</p>
+                    <p className="font-medium">
+                      {payrollText("{{value0}} days", { value0: emp.country.annual_leave_days })}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-gray-500">Public Holidays</p>
-                    <p className="font-medium">{emp.country.public_holidays} days</p>
+                    <p className="text-gray-500">{payrollText("Public Holidays")}</p>
+                    <p className="font-medium">
+                      {payrollText("{{value0}} days", { value0: emp.country.public_holidays })}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-gray-500">Max Work Hours/Week</p>
-                    <p className="font-medium">{emp.country.max_work_hours_week} hrs</p>
+                    <p className="text-gray-500">{payrollText("Max Work Hours/Week")}</p>
+                    <p className="font-medium">
+                      {payrollText("{{value0}} hrs", { value0: emp.country.max_work_hours_week })}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-gray-500">Pay Frequency</p>
-                    <p className="font-medium capitalize">{emp.country.payroll_frequency}</p>
+                    <p className="text-gray-500">{payrollText("Pay Frequency")}</p>
+                    <p className="font-medium capitalize">
+                      {payrollEnum(emp.country.payroll_frequency)}
+                    </p>
                   </div>
                 </div>
                 {Object.keys(complianceNotes).length > 0 && (
                   <div className="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-800/50">
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                      Tax & Social Security
+                      {payrollText("Tax & Social Security")}
                     </p>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {Object.entries(complianceNotes).map(([key, value]) => (
@@ -340,12 +369,14 @@ export function GlobalEmployeeDetailPage() {
             <CardContent className="p-6">
               <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
                 <Shield className="h-5 w-5" />
-                Compliance Checklist
+                {payrollText("Compliance Checklist")}
               </h3>
               <p className="mb-4 text-sm text-gray-500">
-                {emp.compliance_percentage}% complete (
-                {emp.compliance_checklist?.filter((c: any) => c.is_completed).length}/
-                {emp.compliance_checklist?.length})
+                {payrollText("{{value0}}% complete ({{value1}}/{{value2}})", {
+                  value0: emp.compliance_percentage,
+                  value1: emp.compliance_checklist?.filter((c: any) => c.is_completed).length,
+                  value2: emp.compliance_checklist?.length,
+                })}
               </p>
               {/* Progress bar */}
               <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">

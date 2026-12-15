@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 
 export interface SearchableOption {
   value: string;
@@ -32,13 +33,14 @@ export function SearchableSelect({
   options,
   value,
   onChange,
-  placeholder = "Select…",
-  searchPlaceholder = "Search…",
-  emptyText = "No matches found",
+  placeholder = payrollText("Select…"),
+  searchPlaceholder = payrollText("Search…"),
+  emptyText = payrollText("No matches found"),
   disabled = false,
   className,
   clearable = true,
 }: SearchableSelectProps) {
+  usePayrollLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);

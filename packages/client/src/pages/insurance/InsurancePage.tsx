@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -174,7 +175,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-policies"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("insurancePage.messages.saveFailed"));
+      toast.error(payrollError(err, t("insurancePage.messages.saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -188,9 +189,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-policies"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("insurancePage.messages.deactivateFailed"),
-      );
+      toast.error(payrollError(err, t("insurancePage.messages.deactivateFailed")));
     }
   }
 
@@ -212,7 +211,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-enrollments"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("insurancePage.messages.enrollFailed"));
+      toast.error(payrollError(err, t("insurancePage.messages.enrollFailed")));
     } finally {
       setSaving(false);
     }
@@ -235,9 +234,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-claims"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("insurancePage.messages.claimSubmitFailed"),
-      );
+      toast.error(payrollError(err, t("insurancePage.messages.claimSubmitFailed")));
     } finally {
       setSaving(false);
     }
@@ -253,7 +250,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-claims"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("insurancePage.messages.actionFailed"));
+      toast.error(payrollError(err, t("insurancePage.messages.actionFailed")));
     }
   }
 
@@ -265,7 +262,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-claims"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("insurancePage.messages.actionFailed"));
+      toast.error(payrollError(err, t("insurancePage.messages.actionFailed")));
     }
   }
 
@@ -276,7 +273,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-claims"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("insurancePage.messages.actionFailed"));
+      toast.error(payrollError(err, t("insurancePage.messages.actionFailed")));
     }
   }
 
@@ -287,7 +284,7 @@ export function InsurancePage() {
       qc.invalidateQueries({ queryKey: ["insurance-enrollments"] });
       qc.invalidateQueries({ queryKey: ["insurance-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("insurancePage.messages.actionFailed"));
+      toast.error(payrollError(err, t("insurancePage.messages.actionFailed")));
     }
   }
 

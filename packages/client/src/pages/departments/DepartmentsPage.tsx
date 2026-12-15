@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -94,7 +95,7 @@ export function DepartmentsPage() {
       toast.success(t("departmentsPage.added"));
       setShowAdd(false);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || t("departmentsPage.addFailed"));
+      toast.error(payrollError(err, t("departmentsPage.addFailed")));
     }
   }
 
@@ -105,7 +106,7 @@ export function DepartmentsPage() {
       toast.success(t("departmentsPage.removed"));
       setDeleteTarget(null);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || t("departmentsPage.removeFailed"));
+      toast.error(payrollError(err, t("departmentsPage.removeFailed")));
     }
   }
 

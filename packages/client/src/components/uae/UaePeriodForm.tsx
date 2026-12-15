@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type {
   UaePeriodInput,
   UaeLeaveKind,
@@ -8,26 +9,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/SelectField";
 import { UaeApprovedFields, UaeCheckbox, UaeMoneyField, UaeNumberField } from "./UaeFields";
-
-const LEAVES = [
-  ["annual", "Annual leave"],
-  ["sick", "Sick leave"],
-  ["maternity", "Maternity leave"],
-  ["parental", "Parental leave"],
-  ["bereavement_spouse", "Bereavement — spouse"],
-  ["bereavement_family", "Bereavement — family"],
-  ["study", "Study leave"],
-  ["unpaid", "Unpaid leave"],
-].map(([value, label]) => ({ value, label }));
-const DEDUCTIONS = [
-  ["loan", "Loan repayment"],
-  ["overpayment", "Overpayment recovery"],
-  ["disciplinary", "Disciplinary penalty"],
-  ["court", "Court order"],
-  ["maintenance", "Maintenance order"],
-  ["damage", "Damage recovery"],
-  ["voluntary", "Voluntary deduction"],
-].map(([value, label]) => ({ value, label }));
 
 export function UaePeriodForm({
   value,
@@ -40,6 +21,27 @@ export function UaePeriodForm({
   year: number;
   month: number;
 }) {
+  const { t, i18n } = useTranslation();
+  const LEAVES = [
+    ["annual", t("exitManagement.copy_c38c3518b")],
+    ["sick", t("exitManagement.copy_494b237a3")],
+    ["maternity", t("exitManagement.copy_4d00606cf")],
+    ["parental", t("exitManagement.copy_d9dc7f7ea")],
+    ["bereavement_spouse", t("exitManagement.copy_752cc7cc1")],
+    ["bereavement_family", t("exitManagement.copy_e5c2e9de9")],
+    ["study", t("exitManagement.copy_795e49c12")],
+    ["unpaid", t("exitManagement.copy_03b089d67")],
+  ].map(([value, label]) => ({ value, label }));
+  const DEDUCTIONS = [
+    ["loan", t("exitManagement.copy_814f46163")],
+    ["overpayment", t("exitManagement.copy_5b87dd678")],
+    ["disciplinary", t("exitManagement.copy_3d3e8e462")],
+    ["court", t("exitManagement.copy_8bd134a77")],
+    ["maintenance", t("exitManagement.copy_3d40d61fd")],
+    ["damage", t("exitManagement.copy_38a333577")],
+    ["voluntary", t("exitManagement.copy_845acbbbf")],
+  ].map(([value, label]) => ({ value, label }));
+
   const patch = (fields: Partial<UaePeriodInput>) => onChange({ ...value, ...fields });
   const leaves = value.leaves || [];
   const earnings = value.variableEarnings || [];
@@ -49,23 +51,22 @@ export function UaePeriodForm({
   return (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        Enter only this period’s changes. Do not enter the same unpaid absence in both unpaid days
-        and the leave list. All amounts are AED.
+        {t("exitManagement.enterOnlyThisPeriodSChanges_81b4d57")}
       </p>
       <UaeNumberField
-        label="Other unpaid absence days this month"
+        label={t("exitManagement.otherUnpaidAbsenceDaysThisMonth_6d084e4")}
         value={value.unpaidDays}
         max={31}
         onChange={(unpaidDays) => patch({ unpaidDays })}
       />
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 text-sm font-medium">Leave</legend>
+        <legend className="px-1 text-sm font-medium">{t("exitManagement.leave_7e3520a")}</legend>
         {leaves.map((leave, index) => (
           <div key={index} className="space-y-2 rounded bg-gray-50 p-3 dark:bg-gray-800">
             <div className="grid gap-3 sm:grid-cols-3">
               <SelectField
-                label="Leave type"
-                aria-label={`Leave ${index + 1} type`}
+                label={t("exitManagement.leaveType_95f7c20")}
+                aria-label={t("exitManagement.leaveValueType_2ab020d", { value0: index + 1 })}
                 options={LEAVES}
                 value={leave.kind}
                 onChange={(e) =>
@@ -77,7 +78,7 @@ export function UaePeriodForm({
                 }
               />
               <UaeNumberField
-                label={`Leave ${index + 1} days this month`}
+                label={t("exitManagement.leaveValueDaysThisMonth_9ecc890", { value0: index + 1 })}
                 value={leave.days}
                 max={31}
                 onChange={(days) =>
@@ -89,7 +90,7 @@ export function UaePeriodForm({
                 }
               />
               <UaeNumberField
-                label="Days used earlier in entitlement cycle"
+                label={t("exitManagement.daysUsedEarlierInEntitlementCycle_6945c61")}
                 value={leave.usedToDate}
                 onChange={(usedToDate) =>
                   patch({
@@ -99,8 +100,10 @@ export function UaePeriodForm({
               />
             </div>
             <Input
-              label="Leave approval / entitlement reference"
-              aria-label={`Leave ${index + 1} approval reference`}
+              label={t("exitManagement.leaveApprovalEntitlementReference_ede7d70")}
+              aria-label={t("exitManagement.leaveValueApprovalReference_3003872", {
+                value0: index + 1,
+              })}
               value={leave.entitlementReference || ""}
               onChange={(e) =>
                 patch({
@@ -117,7 +120,7 @@ export function UaePeriodForm({
               variant="outline"
               onClick={() => patch({ leaves: leaves.filter((_, i) => i !== index) })}
             >
-              Remove leave
+              {t("exitManagement.removeLeave_c6ce711")}
             </Button>
           </div>
         ))}
@@ -126,22 +129,22 @@ export function UaePeriodForm({
           variant="outline"
           onClick={() => patch({ leaves: [...leaves, { kind: "annual", days: 0, usedToDate: 0 }] })}
         >
-          Add leave
+          {t("exitManagement.addLeave_4eb2ad8")}
         </Button>
       </fieldset>
       <details className="space-y-3 rounded-lg border p-3">
         <summary className="cursor-pointer text-sm font-medium">
-          Overtime and rest / holiday work
+          {t("exitManagement.overtimeAndRestHolidayWork_3800547")}
         </summary>
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ["ordinaryHours", "Ordinary overtime hours"],
-              ["nightHours", "Night overtime hours"],
-              ["restDays", "Rest days worked"],
-              ["publicHolidayDays", "Public holidays worked"],
-              ["compensatedRestDays", "Rest days receiving compensatory leave"],
-              ["compensatedPublicHolidayDays", "Public holidays receiving compensatory leave"],
+              ["ordinaryHours", t("exitManagement.copy_4c16b9922")],
+              ["nightHours", t("exitManagement.copy_817cae702")],
+              ["restDays", t("exitManagement.copy_54084a76a")],
+              ["publicHolidayDays", t("exitManagement.copy_89a6dd4dc")],
+              ["compensatedRestDays", t("exitManagement.copy_bba6cf270")],
+              ["compensatedPublicHolidayDays", t("exitManagement.copy_056b39115")],
             ] as const
           ).map(([key, label]) => (
             <UaeNumberField
@@ -153,8 +156,8 @@ export function UaePeriodForm({
           ))}
         </div>
         <Input
-          label="Approved work schedule reference"
-          aria-label="Approved work schedule reference"
+          label={t("exitManagement.approvedWorkScheduleReference_b459756")}
+          aria-label={t("exitManagement.approvedWorkScheduleReference_b459756")}
           value={value.overtime?.approvedScheduleReference || ""}
           onChange={(e) =>
             patch({
@@ -166,18 +169,21 @@ export function UaePeriodForm({
           }
         />
         <p className="text-xs text-gray-500">
-          Paid rest / holiday work needs an approved overtime amount below. DIFC / ADGM leave and
-          overtime also require reviewed amounts.
+          {t("exitManagement.paidRestHolidayWorkNeedsAn_2fda0bb")}
         </p>
       </details>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 text-sm font-medium">Variable earnings and reimbursements</legend>
+        <legend className="px-1 text-sm font-medium">
+          {t("exitManagement.variableEarningsAndReimbursements_eb96a8c")}
+        </legend>
         {earnings.map((earning, index) => (
           <div key={index} className="space-y-2 rounded bg-gray-50 p-3 dark:bg-gray-800">
             <div className="grid gap-3 sm:grid-cols-3">
               <Input
-                label="Description"
-                aria-label={`Earning ${index + 1} description`}
+                label={t("exitManagement.description_55f8ebc")}
+                aria-label={t("exitManagement.earningValueDescription_bf3ee62", {
+                  value0: index + 1,
+                })}
                 value={earning.name}
                 onChange={(e) =>
                   patch({
@@ -188,12 +194,12 @@ export function UaePeriodForm({
                 }
               />
               <SelectField
-                label="Payment type"
-                aria-label={`Earning ${index + 1} type`}
+                label={t("exitManagement.paymentType_f9fb949")}
+                aria-label={t("exitManagement.earningValueType_dfe08de", { value0: index + 1 })}
                 value={earning.kind || "earning"}
                 options={[
-                  { value: "earning", label: "Variable earning" },
-                  { value: "reimbursement", label: "Reimbursement" },
+                  { value: "earning", label: t("exitManagement.variableEarning_6c2c4dd") },
+                  { value: "reimbursement", label: t("exitManagement.reimbursement_63de972") },
                 ]}
                 onChange={(e) =>
                   patch({
@@ -211,7 +217,7 @@ export function UaePeriodForm({
                 }
               />
               <UaeMoneyField
-                label={`Earning ${index + 1}`}
+                label={t("exitManagement.earningValue_7e8b9c9", { value0: index + 1 })}
                 value={earning.amount}
                 required
                 onChange={(amount) =>
@@ -225,18 +231,23 @@ export function UaePeriodForm({
             </div>
             {earning.kind !== "reimbursement" && (
               <SelectField
-                label="WPS variable pay category"
-                aria-label={`Earning ${index + 1} WPS category`}
+                label={t("exitManagement.wpsVariablePayCategory_35307d2")}
+                aria-label={t("exitManagement.earningValueWpsCategory_8aa108a", {
+                  value0: index + 1,
+                })}
                 value={earning.wpsCategory || ""}
                 options={[
-                  { value: "", label: "Use automatic category" },
-                  { value: "housing", label: "Housing allowance" },
-                  { value: "conveyance", label: "Conveyance allowance" },
-                  { value: "medical", label: "Medical allowance" },
-                  { value: "annualPassage", label: "Annual passage / leave travel" },
-                  { value: "overtime", label: "Overtime allowance" },
-                  { value: "other", label: "Other allowance" },
-                  { value: "leaveEncashment", label: "Leave encashment" },
+                  { value: "", label: t("exitManagement.useAutomaticCategory_046601c") },
+                  { value: "housing", label: t("exitManagement.housingAllowance_518fa33") },
+                  { value: "conveyance", label: t("exitManagement.conveyanceAllowance_4b0dec1") },
+                  { value: "medical", label: t("exitManagement.medicalAllowance_1181dc6") },
+                  {
+                    value: "annualPassage",
+                    label: t("exitManagement.annualPassageLeaveTravel_2ba77e8"),
+                  },
+                  { value: "overtime", label: t("exitManagement.overtimeAllowance_30e744d") },
+                  { value: "other", label: t("exitManagement.otherAllowance_66e52f9") },
+                  { value: "leaveEncashment", label: t("exitManagement.leaveEncashment_c8b72d0") },
                 ]}
                 onChange={(event) =>
                   patch({
@@ -259,7 +270,7 @@ export function UaePeriodForm({
               variant="outline"
               onClick={() => patch({ variableEarnings: earnings.filter((_, i) => i !== index) })}
             >
-              Remove earning
+              {t("exitManagement.removeEarning_83fee38")}
             </Button>
           </div>
         ))}
@@ -270,17 +281,21 @@ export function UaePeriodForm({
             patch({ variableEarnings: [...earnings, { name: "", amount: 0, kind: "earning" }] })
           }
         >
-          Add earning / reimbursement
+          {t("exitManagement.addEarningReimbursement_bc4024a")}
         </Button>
       </fieldset>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 text-sm font-medium">Authorised deductions</legend>
+        <legend className="px-1 text-sm font-medium">
+          {t("exitManagement.authorisedDeductions_233d588")}
+        </legend>
         {deductions.map((deduction, index) => (
           <div key={index} className="space-y-2 rounded bg-gray-50 p-3 dark:bg-gray-800">
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
-                label="Deduction description"
-                aria-label={`Deduction ${index + 1} description`}
+                label={t("exitManagement.deductionDescription_f702814")}
+                aria-label={t("exitManagement.deductionValueDescription_301f4ea", {
+                  value0: index + 1,
+                })}
                 value={deduction.name}
                 onChange={(e) =>
                   patch({
@@ -291,8 +306,8 @@ export function UaePeriodForm({
                 }
               />
               <SelectField
-                label="Deduction basis"
-                aria-label={`Deduction ${index + 1} basis`}
+                label={t("exitManagement.deductionBasis_5d83284")}
+                aria-label={t("exitManagement.deductionValueBasis_397d014", { value0: index + 1 })}
                 value={deduction.kind}
                 options={DEDUCTIONS}
                 onChange={(e) =>
@@ -306,7 +321,7 @@ export function UaePeriodForm({
                 }
               />
               <UaeMoneyField
-                label={`Deduction ${index + 1}`}
+                label={t("exitManagement.deductionValue_69f0a24", { value0: index + 1 })}
                 value={deduction.amount}
                 required
                 onChange={(amount) =>
@@ -318,8 +333,10 @@ export function UaePeriodForm({
                 }
               />
               <Input
-                label="Deduction authorisation reference"
-                aria-label={`Deduction ${index + 1} authorisation reference`}
+                label={t("exitManagement.deductionAuthorisationReference_8d2d54f")}
+                aria-label={t("exitManagement.deductionValueAuthorisationReference_ea3799a", {
+                  value0: index + 1,
+                })}
                 value={deduction.reference}
                 onChange={(e) =>
                   patch({
@@ -331,7 +348,7 @@ export function UaePeriodForm({
               />
             </div>
             <UaeCheckbox
-              label="Written employee consent recorded"
+              label={t("exitManagement.writtenEmployeeConsentRecorded_bf89eb4")}
               checked={deduction.consent}
               onChange={(consent) =>
                 patch({
@@ -340,7 +357,7 @@ export function UaePeriodForm({
               }
             />
             <UaeCheckbox
-              label="Court order recorded"
+              label={t("exitManagement.courtOrderRecorded_bf62154")}
               checked={deduction.courtOrder}
               onChange={(courtOrder) =>
                 patch({
@@ -355,7 +372,7 @@ export function UaePeriodForm({
               variant="outline"
               onClick={() => patch({ deductions: deductions.filter((_, i) => i !== index) })}
             >
-              Remove deduction
+              {t("exitManagement.removeDeduction_b3cf566")}
             </Button>
           </div>
         ))}
@@ -371,15 +388,15 @@ export function UaePeriodForm({
             })
           }
         >
-          Add authorised deduction
+          {t("exitManagement.addAuthorisedDeduction_7e60f78")}
         </Button>
       </fieldset>
       <details className="space-y-3 rounded-lg border p-3">
         <summary className="cursor-pointer text-sm font-medium">
-          Actual ILOE premium collection
+          {t("exitManagement.actualIloePremiumCollection_ad95523")}
         </summary>
         <UaeCheckbox
-          label="Collect a policy premium due this period"
+          label={t("exitManagement.collectAPolicyPremiumDueThis_fa4602b")}
           checked={!!value.iloeCollection}
           onChange={(enabled) =>
             patch({
@@ -400,8 +417,8 @@ export function UaePeriodForm({
           <div className="grid gap-3 sm:grid-cols-2">
             {(
               [
-                ["premium", "Policy premium before VAT"],
-                ["vat", "Policy VAT"],
+                ["premium", t("exitManagement.copy_8caf6210b")],
+                ["vat", t("exitManagement.copy_acd48ef8a")],
               ] as const
             ).map(([key, label]) => (
               <UaeMoneyField
@@ -418,7 +435,7 @@ export function UaePeriodForm({
               />
             ))}
             <UaeNumberField
-              label="Months covered by this payment"
+              label={t("exitManagement.monthsCoveredByThisPayment_14fa0e0")}
               value={value.iloeCollection.coverageMonths}
               integer
               max={24}
@@ -432,8 +449,8 @@ export function UaePeriodForm({
               }
             />
             <Input
-              label="ILOE premium due on"
-              aria-label="ILOE premium due on"
+              label={t("exitManagement.iloePremiumDueOn_180e3fc")}
+              aria-label={t("exitManagement.iloePremiumDueOn_180e3fc")}
               type="date"
               value={value.iloeCollection.dueOn}
               onChange={(e) =>
@@ -441,8 +458,8 @@ export function UaePeriodForm({
               }
             />
             <Input
-              label="ILOE invoice / payment approval reference"
-              aria-label="ILOE invoice / payment approval reference"
+              label={t("exitManagement.iloeInvoicePaymentApprovalReference_3e90e43")}
+              aria-label={t("exitManagement.iloeInvoicePaymentApprovalReference_3e90e43")}
               value={value.iloeCollection.reference}
               onChange={(e) =>
                 patch({ iloeCollection: { ...value.iloeCollection!, reference: e.target.value } })
@@ -452,17 +469,18 @@ export function UaePeriodForm({
         )}
       </details>
       <details className="space-y-3 rounded-lg border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Reviewed payroll amounts</summary>
+        <summary className="cursor-pointer text-sm font-medium">
+          {t("exitManagement.reviewedPayrollAmounts_bef686d")}
+        </summary>
         <p className="text-xs text-gray-500">
-          Use documented approvals for non-standard work patterns, DIFC / ADGM leave or overtime,
-          and partial months. A zero approved amount is an explicit instruction.
+          {t("exitManagement.useDocumentedApprovalsForNonStandard_488bda4")}
         </p>
         {(
           [
-            ["regularSalary", "Approved earned regular salary"],
-            ["leaveDeduction", "Approved leave deduction"],
-            ["overtimePay", "Approved overtime / holiday pay"],
-            ["deductionLimit", "Approved deduction limit"],
+            ["regularSalary", t("exitManagement.copy_5b9b4e367")],
+            ["leaveDeduction", t("exitManagement.copy_c358f05f8")],
+            ["overtimePay", t("exitManagement.copy_451b469cf")],
+            ["deductionLimit", t("exitManagement.copy_56ecddd2e")],
           ] as const
         ).map(([key, label]) => (
           <UaeApprovedFields
@@ -476,9 +494,11 @@ export function UaePeriodForm({
         ))}
       </details>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 text-sm font-medium">Final settlement</legend>
+        <legend className="px-1 text-sm font-medium">
+          {t("exitManagement.finalSettlement_c6fa7f8")}
+        </legend>
         <UaeCheckbox
-          label="Include final settlement for this employee"
+          label={t("exitManagement.includeFinalSettlementForThisEmployee_e7121b8")}
           checked={!!settlement}
           onChange={(enabled) =>
             patch({
@@ -496,8 +516,8 @@ export function UaePeriodForm({
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
-                label="Termination date"
-                aria-label="Termination date"
+                label={t("exitManagement.terminationDate_7932366")}
+                aria-label={t("exitManagement.terminationDate_7932366")}
                 type="date"
                 value={settlement.terminationDate}
                 onChange={(e) =>
@@ -506,9 +526,9 @@ export function UaePeriodForm({
               />
               {(
                 [
-                  ["unpaidServiceDays", "Total unpaid days excluded from service"],
-                  ["unusedAnnualLeaveDays", "Unused annual leave days"],
-                  ["noticePayDays", "Notice pay days"],
+                  ["unpaidServiceDays", t("exitManagement.copy_69eb6e4cb")],
+                  ["unusedAnnualLeaveDays", t("exitManagement.copy_805d7b5d6")],
+                  ["noticePayDays", t("exitManagement.copy_1e7724774")],
                 ] as const
               ).map(([key, label]) => (
                 <UaeNumberField
@@ -526,12 +546,18 @@ export function UaePeriodForm({
                 />
               ))}
               <SelectField
-                label="Notice pay direction"
-                aria-label="Notice pay direction"
+                label={t("exitManagement.noticePayDirection_ea543ca")}
+                aria-label={t("exitManagement.noticePayDirection_ea543ca")}
                 value={settlement.noticePayDirection || "employer_pays"}
                 options={[
-                  { value: "employer_pays", label: "Employer pays employee" },
-                  { value: "employee_owes", label: "Employee owes employer" },
+                  {
+                    value: "employer_pays",
+                    label: t("exitManagement.employerPaysEmployee_df6240d"),
+                  },
+                  {
+                    value: "employee_owes",
+                    label: t("exitManagement.employeeOwesEmployer_5086629"),
+                  },
                 ]}
                 onChange={(e) =>
                   patch({
@@ -543,7 +569,7 @@ export function UaePeriodForm({
                 }
               />
               <UaeMoneyField
-                label="Gratuity previously paid"
+                label={t("exitManagement.gratuityPreviouslyPaid_0c8cd51")}
                 value={settlement.gratuityAlreadyPaid}
                 onChange={(gratuityAlreadyPaid) =>
                   patch({ finalSettlement: { ...settlement, gratuityAlreadyPaid } })
@@ -552,10 +578,10 @@ export function UaePeriodForm({
             </div>
             {(
               [
-                ["approvedGratuity", "Approved gratuity"],
-                ["approvedLeaveEncashment", "Approved leave encashment"],
-                ["approvedNoticePay", "Approved notice pay"],
-                ["annualWage", "Reviewed annual wage for ADGM benefit floor"],
+                ["approvedGratuity", t("exitManagement.copy_b3dc32647")],
+                ["approvedLeaveEncashment", t("exitManagement.copy_5eb4ab9fc")],
+                ["approvedNoticePay", t("exitManagement.copy_9df4ef25c")],
+                ["annualWage", t("exitManagement.copy_865eff978")],
               ] as const
             ).map(([key, label]) => (
               <UaeApprovedFields

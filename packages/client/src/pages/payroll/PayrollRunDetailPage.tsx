@@ -1,3 +1,10 @@
+import {
+  payrollText,
+  usePayrollLanguage,
+  payrollLocale,
+  payrollEnum,
+  payrollError,
+} from "@/lib/payroll-copy";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -60,6 +67,7 @@ function SectionIcon({ icon: Icon, className }: { icon: any; className?: string 
 
 /** Styled tooltip for the cost-breakdown donut. */
 function CostTooltip({ active, payload }: any) {
+  usePayrollLanguage();
   if (!active || !payload?.length) return null;
   const p = payload[0];
   return (
@@ -78,7 +86,9 @@ function CostTooltip({ active, payload }: any) {
 const columns = [
   {
     key: "employee",
-    header: "Employee",
+    get header() {
+      return payrollText("Employee");
+    },
     render: (row: any) => (
       <div>
         <p className="font-medium text-gray-900">
@@ -94,7 +104,9 @@ const columns = [
   },
   {
     key: "attendance",
-    header: "Days Worked",
+    get header() {
+      return payrollText("Days Worked");
+    },
     render: (row: any) => {
       const paid = Number(row.paid_days || 0);
       const total = Number(row.total_days || 0);
@@ -104,14 +116,20 @@ const columns = [
           <p className="font-medium text-gray-900">
             {paid} / {total}
           </p>
-          {lop > 0 && <p className="text-xs text-red-500">LOP: {lop} days</p>}
+          {lop > 0 && (
+            <p className="text-xs text-red-500">
+              {payrollText("LOP: {{value0}} days", { value0: lop })}
+            </p>
+          )}
         </div>
       );
     },
   },
   {
     key: "gross",
-    header: "Gross",
+    get header() {
+      return payrollText("Gross");
+    },
     className: "text-right",
     render: (row: any) => (
       <div>
@@ -134,7 +152,9 @@ const columns = [
   },
   {
     key: "deductions",
-    header: "Deductions",
+    get header() {
+      return payrollText("Deductions");
+    },
     className: "text-right",
     render: (row: any) => {
       const deds =
@@ -156,7 +176,9 @@ const columns = [
   },
   {
     key: "net_pay",
-    header: "Net Pay",
+    get header() {
+      return payrollText("Net Pay");
+    },
     className: "text-right",
     render: (row: any) => (
       <span className="font-semibold tabular-nums text-gray-900">
@@ -171,7 +193,9 @@ const columns = [
     // to total_employer_cost − gross when the breakdown isn't there
     // (older payslips computed before that JSON was persisted).
     key: "employer_cost",
-    header: "Employer Cost (extra)",
+    get header() {
+      return payrollText("Employer Cost (extra)");
+    },
     className: "text-right",
     render: (row: any) => {
       const list =
@@ -199,8 +223,10 @@ const columns = [
   },
   {
     key: "status",
-    header: "Status",
-    render: (row: any) => <Badge variant={row.status}>{row.status}</Badge>,
+    get header() {
+      return payrollText("Status");
+    },
+    render: (row: any) => <Badge variant={row.status}>{payrollEnum(row.status)}</Badge>,
   },
   {
     key: "actions",
@@ -215,7 +241,7 @@ const columns = [
         }}
         className="text-brand-600 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-200 px-2 py-1 text-xs font-medium transition-colors"
       >
-        <ExternalLink className="h-3 w-3" /> Payslip
+        <ExternalLink className="h-3 w-3" /> {payrollText("Payslip")}
       </button>
     ),
   },
@@ -337,6 +363,7 @@ function exportRunIssuesCSV(
 }
 
 export function PayrollRunDetailPage() {
+  usePayrollLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: runRes, isLoading } = usePayrollRun(id!);
@@ -395,7 +422,7 @@ export function PayrollRunDetailPage() {
       const dept = String(p.department || "").toLowerCase();
       return name.includes(q) || code.includes(q) || dept.includes(q);
     });
-  }, [payslips, payslipSearch]);
+  }, [payslips, payslipSearch, payrollLocale()]);
 
   if (isLoading) {
     return (
@@ -412,9 +439,9 @@ export function PayrollRunDetailPage() {
         <div className="rounded-full bg-gray-50 p-4">
           <AlertTriangle className="h-7 w-7 text-gray-300" />
         </div>
-        <p className="text-sm text-gray-500">Payroll run not found.</p>
+        <p className="text-sm text-gray-500">{payrollText("Payroll run not found.")}</p>
         <Button variant="outline" size="sm" onClick={() => navigate("/payroll/runs")}>
-          <ArrowLeft className="h-4 w-4" /> Back to Payroll Runs
+          <ArrowLeft className="h-4 w-4" /> {payrollText("Back to Payroll Runs")}
         </Button>
       </div>
     );
@@ -436,12 +463,15 @@ export function PayrollRunDetailPage() {
       const skipCount = newSkipped.length;
       toast.success(
         skipCount > 0
-          ? `Computed ${generated} payslip(s) — ${skipCount} employee(s) skipped (see details below)`
-          : `Computed ${generated} payslip(s)`,
+          ? payrollText(
+              "Computed {{value0}} payslip(s) — {{value1}} employee(s) skipped (see details below)",
+              { value0: generated, value1: skipCount },
+            )
+          : payrollText("Computed {{value0}} payslip(s)", { value0: generated }),
       );
     } catch (err: any) {
       if (err.response?.data?.error?.code !== "PF_REVIEW_REQUIRED") {
-        toast.error(err.response?.data?.error?.message || "Compute failed");
+        toast.error(payrollError(err, payrollText("Compute failed")));
       }
     }
   }
@@ -449,18 +479,18 @@ export function PayrollRunDetailPage() {
   async function handleApprove() {
     try {
       await approveMutation.mutateAsync();
-      toast.success("Payroll approved");
+      toast.success(payrollText("Payroll approved"));
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Approve failed");
+      toast.error(payrollError(err, payrollText("Approve failed")));
     }
   }
 
   async function handlePay() {
     try {
       await payMutation.mutateAsync();
-      toast.success("Payroll marked as paid");
+      toast.success(payrollText("Payroll marked as paid"));
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Pay failed");
+      toast.error(payrollError(err, payrollText("Pay failed")));
     }
   }
 
@@ -475,38 +505,41 @@ export function PayrollRunDetailPage() {
       <PageHeader
         title={
           run.month && run.year
-            ? `${formatMonth(run.month, run.year)} Payroll Run`
+            ? payrollText("{{value0}} Payroll Run", { value0: formatMonth(run.month, run.year) })
             : // #334 — Fall back to the human-readable `name` the server
               // stamps on every run ("May 2026 Payroll") rather than a
               // short id slice that looks like a meaningless code.
-              run.name || "Payroll Run"
+              run.name || payrollText("Payroll Run")
         }
         // #306/#334 — period only (status now lives in the badge on the meta
         // row below, so it isn't printed twice). Prefer `name` over an id-slice.
         description={
-          run.month && run.year ? formatMonth(run.month, run.year) : run.name || "Payroll run"
+          run.month && run.year
+            ? formatMonth(run.month, run.year)
+            : run.name || payrollText("Payroll run")
         }
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button variant="ghost" onClick={() => navigate("/payroll/runs")}>
-              <ArrowLeft className="h-4 w-4" /> Back
+              <ArrowLeft className="h-4 w-4" /> {payrollText("Back")}
             </Button>
             {(run.status === "draft" || run.status === "computed") && (
               <Button
                 variant="outline"
                 className="text-red-500 hover:text-red-700"
                 onClick={async () => {
-                  if (!confirm("Cancel this payroll run? This cannot be undone.")) return;
+                  if (!confirm(payrollText("Cancel this payroll run? This cannot be undone.")))
+                    return;
                   try {
                     await apiPost(`/payroll/${id}/cancel`);
-                    toast.success("Payroll run cancelled");
+                    toast.success(payrollText("Payroll run cancelled"));
                     navigate("/payroll/runs");
                   } catch (err: any) {
-                    toast.error(err.response?.data?.error?.message || "Failed to cancel");
+                    toast.error(payrollError(err, payrollText("Failed to cancel")));
                   }
                 }}
               >
-                Cancel Run
+                {payrollText("Cancel Run")}
               </Button>
             )}
             {(run.status === "computed" || run.status === "approved") && (
@@ -515,7 +548,9 @@ export function PayrollRunDetailPage() {
                 onClick={async () => {
                   if (
                     !confirm(
-                      "Revert to draft? This will delete all computed payslips for this run so you can fix data and recompute.",
+                      payrollText(
+                        "Revert to draft? This will delete all computed payslips for this run so you can fix data and recompute.",
+                      ),
                     )
                   )
                     return;
@@ -523,14 +558,14 @@ export function PayrollRunDetailPage() {
                     await apiPost(`/payroll/${id}/revert`);
                     setSkipped([]);
                     setMissingPan([]);
-                    toast.success("Reverted to draft — fix data and recompute");
+                    toast.success(payrollText("Reverted to draft — fix data and recompute"));
                     window.location.reload();
                   } catch (err: any) {
-                    toast.error(err.response?.data?.error?.message || "Failed to revert");
+                    toast.error(payrollError(err, payrollText("Failed to revert")));
                   }
                 }}
               >
-                Revert to Draft
+                {payrollText("Revert to Draft")}
               </Button>
             )}
             {/* Re-run is the "if something went wrong" escape hatch -- works
@@ -538,7 +573,7 @@ export function PayrollRunDetailPage() {
                 payslips, resets totals, flips back to draft. */}
             {run.status !== "draft" && (
               <Button variant="outline" onClick={() => setRerunOpen(true)}>
-                <RotateCcw className="h-4 w-4" /> Rerun Payroll
+                <RotateCcw className="h-4 w-4" /> {payrollText("Rerun Payroll")}
               </Button>
             )}
             <Button
@@ -549,21 +584,21 @@ export function PayrollRunDetailPage() {
                 setDeleteOpen(true);
               }}
             >
-              <Trash2 className="h-4 w-4" /> Delete Run
+              <Trash2 className="h-4 w-4" /> {payrollText("Delete Run")}
             </Button>
             {run.status === "draft" && (
               <Button onClick={handleCompute} loading={computeMutation.isPending}>
-                <Play className="h-4 w-4" /> Compute Payroll
+                <Play className="h-4 w-4" /> {payrollText("Compute Payroll")}
               </Button>
             )}
             {run.status === "computed" && (
               <Button onClick={handleApprove} loading={approveMutation.isPending}>
-                <CheckCircle className="h-4 w-4" /> Approve
+                <CheckCircle className="h-4 w-4" /> {payrollText("Approve")}
               </Button>
             )}
             {run.status === "approved" && (
               <Button onClick={handlePay} loading={payMutation.isPending}>
-                <CreditCard className="h-4 w-4" /> Mark as Paid
+                <CreditCard className="h-4 w-4" /> {payrollText("Mark as Paid")}
               </Button>
             )}
             {(run.status === "approved" || run.status === "paid") && (
@@ -580,13 +615,13 @@ export function PayrollRunDetailPage() {
                     a.download = `bank-transfer-${run.month}-${run.year}.csv`;
                     a.click();
                     URL.revokeObjectURL(url);
-                    toast.success("Bank file downloaded");
+                    toast.success(payrollText("Bank file downloaded"));
                   } catch {
-                    toast.error("Failed to generate bank file");
+                    toast.error(payrollText("Failed to generate bank file"));
                   }
                 }}
               >
-                <Download className="h-4 w-4" /> Bank File
+                <Download className="h-4 w-4" /> {payrollText("Bank File")}
               </Button>
             )}
             {(run.status === "paid" || run.status === "approved") && (
@@ -622,12 +657,17 @@ export function PayrollRunDetailPage() {
                     const code = errBody?.code;
                     const hint =
                       code === "EMAIL_NOT_CONFIGURED"
-                        ? " (Set SMTP creds or SENDGRID_API_KEY on the server.)"
+                        ? payrollText(" (Set SMTP credentials or SENDGRID_API_KEY on the server.)")
                         : "";
                     toast.error(
-                      `${serverMsg || "Failed to send payslip emails"}${
-                        detail ? ` · ${detail}` : ""
-                      }${hint}`,
+                      payrollText("{{value0}}{{value1}}{{value2}}", {
+                        value0: payrollError(
+                          new Error(serverMsg || ""),
+                          payrollText("Failed to send payslip emails"),
+                        ),
+                        value1: payrollLocale().startsWith("en") && detail ? ` · ${detail}` : "",
+                        value2: hint,
+                      }),
                       { duration: 8000 },
                     );
                   } finally {
@@ -635,7 +675,7 @@ export function PayrollRunDetailPage() {
                   }
                 }}
               >
-                <Mail className="h-4 w-4" /> Email Payslips
+                <Mail className="h-4 w-4" /> {payrollText("Email Payslips")}
               </Button>
             )}
           </div>
@@ -643,8 +683,10 @@ export function PayrollRunDetailPage() {
       />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
-        <Badge variant={run.status}>{run.status}</Badge>
-        {run.pay_date && <span>Pay date: {formatDate(run.pay_date)}</span>}
+        <Badge variant={run.status}>{payrollEnum(run.status)}</Badge>
+        {run.pay_date && (
+          <span>{payrollText("Pay date: {{value0}}", { value0: formatDate(run.pay_date) })}</span>
+        )}
       </div>
 
       {pendingCompute && pfReview && (
@@ -660,7 +702,7 @@ export function PayrollRunDetailPage() {
                 className="font-medium underline"
                 to={`/employees/${encodeURIComponent(reviewEmployeeId)}`}
               >
-                Open employee profile
+                {payrollText("Open employee profile")}
               </Link>
             )}
           </div>
@@ -671,25 +713,29 @@ export function PayrollRunDetailPage() {
           '—'. Add a subtitle so it's obvious the values are pending compute
           rather than missing data (#227). */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Employees" value={String(run.employee_count || 0)} icon={Users} />
         <StatCard
-          title="Gross Pay"
+          title={payrollText("Employees")}
+          value={String(run.employee_count || 0)}
+          icon={Users}
+        />
+        <StatCard
+          title={payrollText("Gross Pay")}
           value={pendingCompute ? "—" : formatCurrency(Number(run.total_gross) || 0)}
-          subtitle={pendingCompute ? "Click Compute to calculate" : undefined}
+          subtitle={pendingCompute ? payrollText("Click Compute to calculate") : undefined}
           icon={Wallet}
           accentClassName="bg-emerald-50 text-emerald-600"
         />
         <StatCard
-          title="Deductions"
+          title={payrollText("Deductions")}
           value={pendingCompute ? "—" : formatCurrency(Number(run.total_deductions) || 0)}
-          subtitle={pendingCompute ? "Click Compute to calculate" : undefined}
+          subtitle={pendingCompute ? payrollText("Click Compute to calculate") : undefined}
           icon={TrendingDown}
           accentClassName="bg-amber-50 text-amber-600"
         />
         <StatCard
-          title="Net Pay"
+          title={payrollText("Net Pay")}
           value={pendingCompute ? "—" : formatCurrency(Number(run.total_net) || 0)}
-          subtitle={pendingCompute ? "Click Compute to calculate" : undefined}
+          subtitle={pendingCompute ? payrollText("Click Compute to calculate") : undefined}
           icon={CreditCard}
           accentClassName="bg-sky-50 text-sky-600"
         />
@@ -725,7 +771,7 @@ export function PayrollRunDetailPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <SectionIcon icon={Wallet} className="bg-emerald-50 text-emerald-600" />
-                    Cost Breakdown
+                    {payrollText("Cost Breakdown")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -756,7 +802,9 @@ export function PayrollRunDetailPage() {
                         <span className="px-2 text-center text-sm font-bold tabular-nums text-gray-900">
                           {formatCurrency(data.reduce((s, d) => s + d.value, 0))}
                         </span>
-                        <span className="text-[11px] text-gray-400">Total cost</span>
+                        <span className="text-[11px] text-gray-400">
+                          {payrollText("Total cost")}
+                        </span>
                       </div>
                     </div>
                     <ul className="w-full space-y-2 sm:w-1/2">
@@ -785,7 +833,7 @@ export function PayrollRunDetailPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <SectionIcon icon={Building2} className="bg-sky-50 text-sky-600" />
-                    Department Breakdown
+                    {payrollText("Department Breakdown")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -804,7 +852,7 @@ export function PayrollRunDetailPage() {
                     if (deptData.length === 0) {
                       return (
                         <p className="py-6 text-center text-sm text-gray-400">
-                          No payslip data to break down yet.
+                          {payrollText("No payslip data to break down yet.")}
                         </p>
                       );
                     }
@@ -876,7 +924,7 @@ export function PayrollRunDetailPage() {
               <div className="mb-2 flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-600" />
                 <h3 className="font-semibold text-amber-800 dark:text-amber-200">
-                  Payroll Alerts ({alerts.length})
+                  {payrollText("Payroll Alerts ({{value0}})", { value0: alerts.length })}
                 </h3>
               </div>
               <ul className="list-inside list-disc space-y-1">
@@ -902,7 +950,10 @@ export function PayrollRunDetailPage() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-orange-600" />
               <h3 className="font-semibold text-orange-800">
-                {skipped.length} employee{skipped.length === 1 ? "" : "s"} skipped — not in this run
+                {payrollText("{{value0}} employee{{value1}} skipped — not in this run", {
+                  value0: skipped.length,
+                  value1: skipped.length === 1 ? "" : "s",
+                })}
               </h3>
             </div>
             <Button
@@ -910,12 +961,13 @@ export function PayrollRunDetailPage() {
               size="sm"
               onClick={() => exportRunIssuesCSV(skipped, missingPan, run)}
             >
-              <Download className="h-4 w-4" /> Export issues
+              <Download className="h-4 w-4" /> {payrollText("Export issues")}
             </Button>
           </div>
           <p className="mb-3 text-sm text-orange-700">
-            The compute excluded these employees. Most common reasons: no salary structure assigned,
-            joined after the period, exited before the period, or no attendance recorded.
+            {payrollText(
+              "The compute excluded these employees. Most common reasons: no salary structure assigned, joined after the period, exited before the period, or no attendance recorded.",
+            )}
           </p>
           <ul className="space-y-1">
             {skipped.slice(0, 20).map((s, i) => (
@@ -923,14 +975,16 @@ export function PayrollRunDetailPage() {
                 <span className="font-mono text-xs uppercase text-orange-600">{s.code}</span>
                 {" — "}
                 <span className="font-medium">
-                  {s.name || `employee #${s.empcloudUserId}`}
+                  {s.name || payrollText("employee #{{value0}}", { value0: s.empcloudUserId })}
                   {s.empCode ? ` (${s.empCode})` : ""}
                 </span>
                 : {s.reason}
               </li>
             ))}
             {skipped.length > 20 && (
-              <li className="text-xs italic text-orange-600">…and {skipped.length - 20} more</li>
+              <li className="text-xs italic text-orange-600">
+                {payrollText("…and {{value0}} more", { value0: skipped.length - 20 })}
+              </li>
             )}
           </ul>
         </div>
@@ -942,8 +996,10 @@ export function PayrollRunDetailPage() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-600" />
               <h3 className="font-semibold text-amber-800">
-                {missingPan.length} employee{missingPan.length === 1 ? "" : "s"} TDS'd at flat 20%
-                (no PAN)
+                {payrollText("{{value0}} employee{{value1}} TDS'd at flat 20% (no PAN)", {
+                  value0: missingPan.length,
+                  value1: missingPan.length === 1 ? "" : "s",
+                })}
               </h3>
             </div>
             {/* Export button lives on BOTH banners so it's reachable
@@ -954,23 +1010,27 @@ export function PayrollRunDetailPage() {
               size="sm"
               onClick={() => exportRunIssuesCSV(skipped, missingPan, run)}
             >
-              <Download className="h-4 w-4" /> Export issues
+              <Download className="h-4 w-4" /> {payrollText("Export issues")}
             </Button>
           </div>
           <p className="mb-3 text-sm text-amber-700">
-            Section 206AA — when PAN is missing on both the payroll profile and the EmpCloud
-            employee record, TDS defaults to a flat 20% of annual gross. Ask these employees to
-            update their PAN, then re-run to recompute at slab rates.
+            {payrollText(
+              "Section 206AA — when PAN is missing on both the payroll profile and the EmpCloud employee record, TDS defaults to a flat 20% of annual gross. Ask these employees to update their PAN, then re-run to recompute at slab rates.",
+            )}
           </p>
           <ul className="space-y-1">
             {missingPan.slice(0, 20).map((s, i) => (
               <li key={i} className="text-sm text-amber-800">
-                <span className="font-medium">{s.name || `employee #${s.empcloudUserId}`}</span>
+                <span className="font-medium">
+                  {s.name || payrollText("employee #{{value0}}", { value0: s.empcloudUserId })}
+                </span>
                 {s.code ? <span className="ml-1.5 font-mono text-xs">({s.code})</span> : null}
               </li>
             ))}
             {missingPan.length > 20 && (
-              <li className="text-xs italic text-amber-600">…and {missingPan.length - 20} more</li>
+              <li className="text-xs italic text-amber-600">
+                {payrollText("…and {{value0}} more", { value0: missingPan.length - 20 })}
+              </li>
             )}
           </ul>
         </div>
@@ -980,28 +1040,34 @@ export function PayrollRunDetailPage() {
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-y-2">
           <CardTitle className="flex items-center gap-2">
             <SectionIcon icon={Users} />
-            Employee Payslips
+            {payrollText("Employee Payslips")}
             {(payslips.length > 0 || skipped.length > 0) && (
               <span className="ml-2 text-sm font-normal text-gray-500">
                 (
                 {payslipSearch.trim()
-                  ? `${filteredPayslips.length} of ${payslips.length} matching`
-                  : `${payslips.length} generated`}
-                {skipped.length > 0 && !payslipSearch.trim() ? `, ${skipped.length} skipped` : ""})
+                  ? payrollText("{{value0}} of {{value1}} matching", {
+                      value0: filteredPayslips.length,
+                      value1: payslips.length,
+                    })
+                  : payrollText("{{value0}} generated", { value0: payslips.length })}
+                {skipped.length > 0 && !payslipSearch.trim()
+                  ? payrollText(", {{value0}} skipped", { value0: skipped.length })
+                  : ""}
+                )
               </span>
             )}
           </CardTitle>
           {payslips.length > 0 && (
             <div className="flex shrink-0 gap-2">
               <Button variant="outline" size="sm" onClick={() => exportPayrollCSV(payslips, run)}>
-                <Download className="h-4 w-4" /> Export CSV
+                <Download className="h-4 w-4" /> {payrollText("Export CSV")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => exportPayrollReport(payslips, run)}
               >
-                <Download className="h-4 w-4" /> Export Report
+                <Download className="h-4 w-4" /> {payrollText("Export Report")}
               </Button>
             </div>
           )}
@@ -1014,7 +1080,7 @@ export function PayrollRunDetailPage() {
                 type="text"
                 value={payslipSearch}
                 onChange={(e) => setPayslipSearch(e.target.value)}
-                placeholder="Search employee, code, or department…"
+                placeholder={payrollText("Search employee, code, or department…")}
                 className="focus:border-brand-500 focus:ring-brand-500 block w-full rounded-lg border border-gray-200 bg-white py-2 pl-10 pr-9 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1"
               />
               {payslipSearch && (
@@ -1022,7 +1088,7 @@ export function PayrollRunDetailPage() {
                   type="button"
                   onClick={() => setPayslipSearch("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-                  title="Clear search"
+                  title={payrollText("Clear search")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1036,51 +1102,56 @@ export function PayrollRunDetailPage() {
             data={filteredPayslips}
             emptyMessage={
               payslipSearch.trim()
-                ? `No payslips match "${payslipSearch.trim()}"`
-                : "Payroll not yet computed"
+                ? payrollText("No payslips match {{query}}", { query: payslipSearch.trim() })
+                : payrollText("Payroll not yet computed")
             }
           />
         </CardContent>
       </Card>
 
       {/* Re-run confirm modal */}
-      <Modal open={rerunOpen} onClose={() => setRerunOpen(false)} title="Re-run this payroll?">
+      <Modal
+        open={rerunOpen}
+        onClose={() => setRerunOpen(false)}
+        title={payrollText("Re-run this payroll?")}
+      >
         <div className="space-y-4">
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <p className="font-medium">This will:</p>
+            <p className="font-medium">{payrollText("This will:")}</p>
             <ul className="mt-1 list-inside list-disc space-y-0.5">
               <li>
-                Delete all <strong>{payslips.length}</strong> computed payslips for this run
+                {payrollText("Delete all {{count}} computed payslips for this run", {
+                  count: payslips.length,
+                })}
               </li>
-              <li>Reset totals (gross / deductions / net) to zero</li>
-              <li>
-                Revert the run to <strong>draft</strong> so you can re-compute
-              </li>
+              <li>{payrollText("Reset totals (gross / deductions / net) to zero")}</li>
+              <li>{payrollText("Revert the run to draft so you can recompute")}</li>
             </ul>
             {run.status === "paid" && (
               <p className="mt-2 font-medium">
-                Note: this run is currently marked as <strong>paid</strong>. Re-running will not
-                reverse any actual bank transfers — only the recorded payslip data.
+                {payrollText(
+                  "This run is marked as paid. Re-running changes recorded payslip data only; actual bank transfers are not reversed.",
+                )}
               </p>
             )}
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRerunOpen(false)}>
-              Cancel
+              {payrollText("Cancel")}
             </Button>
             <Button
               loading={rerunMutation.isPending}
               onClick={async () => {
                 try {
                   await rerunMutation.mutateAsync();
-                  toast.success("Payroll reverted to draft — you can now recompute");
+                  toast.success(payrollText("Payroll reverted to draft — you can now recompute"));
                   setRerunOpen(false);
                 } catch (err: any) {
-                  toast.error(err?.response?.data?.error?.message || "Failed to re-run payroll");
+                  toast.error(payrollError(err, payrollText("Failed to re-run payroll")));
                 }
               }}
             >
-              <RotateCcw className="h-4 w-4" /> Yes, re-run
+              <RotateCcw className="h-4 w-4" /> {payrollText("Yes, re-run")}
             </Button>
           </div>
         </div>
@@ -1090,37 +1161,41 @@ export function PayrollRunDetailPage() {
       <Modal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        title="Delete this payroll run?"
+        title={payrollText("Delete this payroll run?")}
       >
         <div className="space-y-4">
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
-            <p className="font-semibold">⚠ This action cannot be undone.</p>
+            <p className="font-semibold">{payrollText("⚠ This action cannot be undone.")}</p>
             <p className="mt-2">
-              Deleting{" "}
-              <strong>
-                {run.month && run.year
-                  ? formatMonth(run.month, run.year)
-                  : run.name || "this payroll run"}
-              </strong>{" "}
-              will permanently remove:
+              {payrollText("Deleting {{run}} will permanently remove:", {
+                run:
+                  run.month && run.year
+                    ? formatMonth(run.month, run.year)
+                    : run.name || payrollText("this payroll run"),
+              })}
             </p>
             <ul className="mt-1 list-inside list-disc space-y-0.5">
-              <li>The payroll run record itself</li>
+              <li>{payrollText("The payroll run record itself")}</li>
               <li>
-                All <strong>{payslips.length}</strong> employee payslips for this period
+                {payrollText("All {{count}} employee payslips for this period", {
+                  count: payslips.length,
+                })}
               </li>
-              <li>Any payslip PDFs / report links pointing at this run will 404</li>
+              <li>
+                {payrollText("Any payslip PDFs / report links pointing at this run will 404")}
+              </li>
             </ul>
             {run.status === "paid" && (
               <p className="mt-2">
-                This run is currently marked as <strong>paid</strong>. Bank transfers already made
-                will <strong>not</strong> be reversed — they live outside this system.
+                {payrollText(
+                  "This run is marked as paid. Bank transfers already made will not be reversed because they are outside this system.",
+                )}
               </p>
             )}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700">
-              Type <span className="font-mono font-bold">DELETE</span> to confirm
+              {payrollText("Type DELETE to confirm")}
             </label>
             <Input
               value={deleteConfirmText}
@@ -1131,7 +1206,7 @@ export function PayrollRunDetailPage() {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              Cancel
+              {payrollText("Cancel")}
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700"
@@ -1140,17 +1215,15 @@ export function PayrollRunDetailPage() {
               onClick={async () => {
                 try {
                   await deleteMutation.mutateAsync();
-                  toast.success("Payroll run deleted");
+                  toast.success(payrollText("Payroll run deleted"));
                   setDeleteOpen(false);
                   navigate("/payroll/runs");
                 } catch (err: any) {
-                  toast.error(
-                    err?.response?.data?.error?.message || "Failed to delete payroll run",
-                  );
+                  toast.error(payrollError(err, payrollText("Failed to delete payroll run")));
                 }
               }}
             >
-              <Trash2 className="h-4 w-4" /> Permanently delete
+              <Trash2 className="h-4 w-4" /> {payrollText("Permanently delete")}
             </Button>
           </div>
         </div>
