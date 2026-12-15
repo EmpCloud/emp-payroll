@@ -126,7 +126,7 @@ export function KeyboardHelp() {
       title={payrollText("Keyboard Shortcuts")}
       className="max-w-sm"
     >
-      {[payrollText("General"), "Navigation"].map((cat) => (
+      {[payrollText("General"), payrollText("Navigation")].map((cat) => (
         <div key={cat} className="mb-4">
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
             {cat}

@@ -397,7 +397,10 @@ export function EmployeeDetailPage() {
                   <ContactChip icon={Phone} text={emp.phone} href={`tel:${emp.phone}`} />
                 )}
                 {emp.date_of_joining && (
-                  <ContactChip icon={Calendar} text={`Joined ${formatDate(emp.date_of_joining)}`} />
+                  <ContactChip
+                    icon={Calendar}
+                    text={payrollText("Joined {{date}}", { date: formatDate(emp.date_of_joining) })}
+                  />
                 )}
               </div>
               {/* Profile completion */}
@@ -575,7 +578,7 @@ export function EmployeeDetailPage() {
                 [payrollText("Bank Name"), bankDetails.bankName || "—"],
                 [payrollText("Account Number"), bankDetails.accountNumber || "—"],
                 [payrollText("IFSC Code"), bankDetails.ifscCode || "—"],
-                [payrollText("Account Type"), bankDetails.accountType || "Savings"],
+                [payrollText("Account Type"), bankDetails.accountType || payrollText("Savings")],
               ].map(([label, value]) => (
                 <DetailRow
                   key={label}
@@ -612,7 +615,9 @@ export function EmployeeDetailPage() {
                 rows: [
                   [
                     payrollText("Tax Regime"),
-                    taxInfo.regime === "old" ? "Old Regime" : "New Regime",
+                    taxInfo.regime === "old"
+                      ? payrollText("Old Regime")
+                      : payrollText("New Regime"),
                   ],
                   [payrollText("PAN"), taxInfo.pan || "—"],
                   [
@@ -643,27 +648,31 @@ export function EmployeeDetailPage() {
                   ],
                   [
                     payrollText("Current PF coverage"),
-                    cardPF.isCovered ? "Covered" : payrollText("Not covered"),
+                    cardPF.isCovered ? payrollText("Covered") : payrollText("Not covered"),
                   ],
                   [
                     payrollText("PF exclusion reason"),
-                    pfDetails.exclusionReason || payrollText("Not recorded"),
+                    pfDetails.exclusionReason
+                      ? payrollEnum(pfDetails.exclusionReason)
+                      : payrollText("Not recorded"),
                   ],
                   [
                     payrollText("Recorded EPS membership"),
                     pfDetails.isEpsMember == null
-                      ? "Existing rules"
+                      ? payrollText("Existing rules")
                       : pfDetails.isEpsMember
-                        ? "Member"
-                        : "Excluded",
+                        ? payrollText("Member")
+                        : payrollText("Excluded"),
                   ],
                   [
                     payrollText("Current EPS coverage"),
-                    cardPF.isEpsMember ? "Covered" : payrollText("Not covered"),
+                    cardPF.isEpsMember ? payrollText("Covered") : payrollText("Not covered"),
                   ],
                   [
                     payrollText("EPS exclusion reason"),
-                    pfDetails.epsExclusionReason || payrollText("Not recorded"),
+                    pfDetails.epsExclusionReason
+                      ? payrollEnum(pfDetails.epsExclusionReason)
+                      : payrollText("Not recorded"),
                   ],
                   [
                     payrollText("PF membership start"),
@@ -676,7 +685,7 @@ export function EmployeeDetailPage() {
                   [
                     payrollText("PF eligibility review wages"),
                     pfDetails.membershipWages == null
-                      ? "Not recorded"
+                      ? payrollText("Not recorded")
                       : formatCurrency(pfDetails.membershipWages),
                   ],
                 ],

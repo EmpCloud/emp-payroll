@@ -1,4 +1,4 @@
-import { payrollText, usePayrollLanguage, payrollLocale } from "@/lib/payroll-copy";
+import { payrollText, usePayrollLanguage, payrollLocale, payrollEnum } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
@@ -58,7 +58,9 @@ export function ReportsPage() {
       toast.success(payrollText("{{value0}} report downloaded", { value0: type.toUpperCase() }));
       if (type === "pf" && headers["x-pf-admin-charges-due"] != null) {
         toast(
-          `Establishment PF administration charge due: ${formatCurrency(Number(headers["x-pf-admin-charges-due"]))}`,
+          payrollText("Establishment PF administration charge due: {{value0}}", {
+            value0: formatCurrency(Number(headers["x-pf-admin-charges-due"])),
+          }),
           { duration: 7000 },
         );
       }
@@ -118,7 +120,7 @@ export function ReportsPage() {
               className="w-80"
             />
             {selectedRunData && (
-              <Badge variant={selectedRunData.status}>{selectedRunData.status}</Badge>
+              <Badge variant={selectedRunData.status}>{payrollEnum(selectedRunData.status)}</Badge>
             )}
           </div>
         </CardContent>
@@ -231,7 +233,7 @@ export function ReportsPage() {
                   },
                 ]}
                 data={tdsData}
-                emptyMessage="No TDS data for this run"
+                emptyMessage={payrollText("No TDS data for this run")}
               />
             </CardContent>
           </Card>

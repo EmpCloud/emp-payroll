@@ -210,6 +210,22 @@ for (const code of languages) {
     ).toHaveValue("Original draft address");
     await expect(dialog).toBeVisible();
     expect(creates).toBe(0);
+
+    await dialog
+      .getByLabel(copy.payrollCopy["Employer legal name"], { exact: true })
+      .fill("Original employer");
+    await dialog.locator("select").nth(1).selectOption("5");
+    await dialog.locator("select").nth(2).selectOption("2026");
+    await dialog.getByRole("button", { name: copy.payrollRuns.createRun, exact: true }).click();
+    await expect(
+      page.getByText(copy.payrollCopy["UAE payroll is supported from June 2026 onward."], {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByLabel(copy.payrollCopy["Employer legal name"], { exact: true }),
+    ).toHaveValue("Original employer");
+    expect(creates).toBe(0);
   });
 
   test(`${code}: the PT override translates its empty fallback and preserves a saved state code`, async ({
@@ -223,11 +239,129 @@ for (const code of languages) {
       .filter({ hasText: copy["State (PT override)"] })
       .locator("..");
     await expect(row.locator("dd")).toHaveText(copy["Use org default"]);
+    const detail = (label: string) =>
+      page.locator("main dt").filter({ hasText: copy[label] }).locator("..").locator("dd");
+    await expect(detail("Tax Regime")).toHaveText(copy["New Regime"]);
+    await expect(detail("Recorded EPS membership")).toHaveText(copy["Existing rules"]);
+    await expect(detail("PF eligibility review wages")).toHaveText(copy["Not recorded"]);
+    await expect(detail("Account Type")).toHaveText(copy.Savings);
     await page.route("**/api/v1/employees/e1", (route) =>
-      route.fulfill({ json: { success: true, data: { ...employee, tax_info: { state: "KA" } } } }),
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            ...employee,
+            tax_info: { state: "KA", regime: "old" },
+            bank_details: { accountType: "Original account type" },
+            pf_details: {
+              exclusionReason: "exempt",
+              epsExclusionReason: "ineligible",
+              isEpsMember: false,
+            },
+          },
+        },
+      }),
     );
     await page.reload();
     await expect(row.locator("dd")).toHaveText("KA");
+    await expect(detail("Tax Regime")).toHaveText(copy["Old Regime"]);
+    await expect(detail("Recorded EPS membership")).toHaveText(copy.Excluded);
+    await expect(detail("PF exclusion reason")).toHaveText(copy["Verified exemption"]);
+    await expect(detail("EPS exclusion reason")).toHaveText(copy["Other verified ineligibility"]);
+    await expect(detail("Account Type")).toHaveText("Original account type");
+    await expect(detail("Current PF coverage")).toHaveText(copy["Not covered"]);
+    await expect(detail("Current EPS coverage")).toHaveText(copy["Not covered"]);
+  });
+
+  test(`${code}: reports and keyboard navigation localize without changing export contracts`, async ({
+    page,
+  }) => {
+    await setup(page, code);
+    const copy = dictionary(code).payrollCopy;
+    await page.route("**/api/v1/payroll", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            data: [{ id: "r1", month: 5, year: 2026, status: "paid", employee_count: 1 }],
+            total: 1,
+          },
+        },
+      }),
+    );
+    await page.route("**/api/v1/payroll/r1/reports/pf", (route) =>
+      route.fulfill({
+        body: "Original statutory export",
+        headers: { "content-type": "text/plain", "x-pf-admin-charges-due": "500" },
+      }),
+    );
+    await page.goto("/reports");
+    await expect(page.getByText(copy["No TDS data for this run"], { exact: true })).toBeVisible();
+    await expect(page.locator("main").getByText(copy.Paid, { exact: true })).toHaveClass(
+      /bg-green/,
+    );
+    const download = page.waitForEvent("download");
+    await page
+      .locator("h3")
+      .filter({ hasText: copy["PF ECR"] })
+      .locator("..")
+      .getByRole("button", { name: copy.Download, exact: true })
+      .click();
+    expect((await download).suggestedFilename()).toBe("pf-report.txt");
+    const chargePrefix =
+      copy["Establishment PF administration charge due: {{value0}}"].split("{{value0}}")[0];
+    await expect(page.getByText(chargePrefix, { exact: false })).toBeVisible();
+    await page.keyboard.press("?");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: copy.Navigation, exact: true })).toBeVisible();
+    await expect(dialog.getByText(copy["Go to Employees"], { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("g");
+    await page.keyboard.press("e");
+    await expect(page).toHaveURL(/\/employees$/);
+  });
+
+  test(`${code}: CSV warnings and partial import results translate while payloads stay unchanged`, async ({
+    page,
+  }) => {
+    await setup(page, code);
+    const copy = dictionary(code).payrollCopy;
+    let payload: unknown;
+    await page.route("**/api/v1/employees/import", async (route) => {
+      payload = route.request().postDataJSON();
+      await route.fulfill({
+        json: { success: true, data: { total: 2, created: 1, errors: 1, results: [] } },
+      });
+    });
+    await page.goto("/employees/import");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "original.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "firstName,lastName,email\nOriginal,Employee,original@example.test\nMissing,Email,\n",
+      ),
+    });
+    await expect(
+      page.getByText(copy["Missing CSV field: {{field}}"].replace("{{field}}", "email"), {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await page.locator("main").getByRole("button").filter({ hasText: copy.Import }).last().click();
+    await expect(
+      page.getByText(
+        copy["Imported {{value0}}/{{value1}} employees ({{value2}} errors)"]
+          .replace("{{value0}}", "1")
+          .replace("{{value1}}", "2")
+          .replace("{{value2}}", "1"),
+        { exact: true },
+      ),
+    ).toBeVisible();
+    expect(payload).toEqual({
+      employees: [
+        { firstName: "Original", lastName: "Employee", email: "original@example.test" },
+        { firstName: "Missing", lastName: "Email" },
+      ],
+    });
   });
 }
 

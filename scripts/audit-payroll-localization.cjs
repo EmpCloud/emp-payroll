@@ -31,6 +31,10 @@ const attrs = new Set([
   "emptyDescription",
   "hint",
   "message",
+  "emptyMessage",
+  "subtitle",
+  "alt",
+  "text",
 ]);
 const human = (text) =>
   /[A-Za-z]{2}/.test(text) && !/^(?:[A-Z\d\W]+|EMP Payroll|EMP Cloud|&[a-z]+;)$/.test(text);
@@ -96,7 +100,43 @@ for (const file of walk(root).filter(
       text: node.getText(tree),
     });
   }
+  function renderedText(node) {
+    if (!node) return;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+      add(node, "rendered", node.text);
+    else if (ts.isTemplateExpression(node))
+      add(
+        node,
+        "rendered-template",
+        [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(" "),
+      );
+    else if (ts.isConditionalExpression(node)) {
+      renderedText(node.whenTrue);
+      renderedText(node.whenFalse);
+    } else if (ts.isParenthesizedExpression(node)) renderedText(node.expression);
+    else if (
+      ts.isBinaryExpression(node) &&
+      [
+        ts.SyntaxKind.BarBarToken,
+        ts.SyntaxKind.QuestionQuestionToken,
+        ts.SyntaxKind.AmpersandAmpersandToken,
+      ].includes(node.operatorToken.kind)
+    )
+      renderedText(node.right);
+  }
   function visit(node) {
+    if (
+      ts.isJsxExpression(node) &&
+      (!ts.isJsxAttribute(node.parent) || attrs.has(node.parent.name.getText(tree)))
+    )
+      renderedText(node.expression);
+    if (
+      ts.isArrayLiteralExpression(node) &&
+      node.elements.length === 2 &&
+      ts.isCallExpression(node.elements[0]) &&
+      /^(payrollText|t)$/.test(node.elements[0].expression.getText(tree))
+    )
+      renderedText(node.elements[1]);
     if (
       ts.isJsxAttribute(node) &&
       node.initializer &&
@@ -163,10 +203,9 @@ for (const file of walk(root).filter(
         arg = node.arguments[0];
       if (
         arg &&
-        ts.isStringLiteral(arg) &&
-        /^(toast\.(success|error)|confirm|window.confirm|setError|setSuccess)$/.test(callee)
+        /^(toast(?:\.(success|error))?|confirm|window.confirm|setError|setSuccess)$/.test(callee)
       )
-        add(node, "message", arg.text);
+        renderedText(arg);
       if (
         arg &&
         ts.isStringLiteral(arg) &&

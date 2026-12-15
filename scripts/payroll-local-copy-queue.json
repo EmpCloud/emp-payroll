@@ -3073,5 +3073,35 @@
   ],
   [
     "Use org default"
+  ],
+  [
+    "New Regime"
+  ],
+  [
+    "Covered"
+  ],
+  [
+    "Existing rules"
+  ],
+  [
+    "Member"
+  ],
+  [
+    "Excluded"
+  ],
+  [
+    "No TDS data for this run"
+  ],
+  [
+    "Imported {{value0}}/{{value1}} employees ({{value2}} errors)"
+  ],
+  [
+    "Establishment PF administration charge due: {{value0}}"
+  ],
+  [
+    "Joined {{date}}"
+  ],
+  [
+    "Missing CSV field: {{field}}"
   ]
 ]

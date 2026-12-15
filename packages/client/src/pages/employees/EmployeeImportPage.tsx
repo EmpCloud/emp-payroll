@@ -105,7 +105,11 @@ export function EmployeeImportPage() {
         );
       } else {
         toast(
-          `Imported ${res.data.created}/${res.data.total} employees (${res.data.errors} errors)`,
+          payrollText("Imported {{value0}}/{{value1}} employees ({{value2}} errors)", {
+            value0: res.data.created,
+            value1: res.data.total,
+            value2: res.data.errors,
+          }),
           { icon: "⚠️" },
         );
       }
@@ -132,9 +136,11 @@ export function EmployeeImportPage() {
   const validationWarnings = parsed
     .map((row, i) => {
       const issues: string[] = [];
-      if (!row.email) issues.push("missing email");
-      if (!row.firstName) issues.push("missing firstName");
-      if (!row.lastName) issues.push("missing lastName");
+      if (!row.email) issues.push(payrollText("Missing CSV field: {{field}}", { field: "email" }));
+      if (!row.firstName)
+        issues.push(payrollText("Missing CSV field: {{field}}", { field: "firstName" }));
+      if (!row.lastName)
+        issues.push(payrollText("Missing CSV field: {{field}}", { field: "lastName" }));
       return issues.length > 0 ? { row: i + 1, issues } : null;
     })
     .filter(Boolean);
