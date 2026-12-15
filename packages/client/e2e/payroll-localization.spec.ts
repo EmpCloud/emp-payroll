@@ -1,0 +1,304 @@
+import { test, expect, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+
+const languages = ["en", "es", "de", "fr", "pt", "hi", "ja", "zh", "ar"];
+const dictionary = (code: string) =>
+  JSON.parse(fs.readFileSync(path.resolve("src/locales", code + ".json"), "utf8"));
+const employee = {
+  id: "e1",
+  first_name: "Alex",
+  last_name: "Colleague",
+  email: "alex@example.test",
+  employee_code: "EMP008",
+  department: "Original department",
+  designation: "Original designation",
+  status: "active",
+  date_of_joining: "2021-01-01",
+  dob: "1990-01-01",
+  bank_details: {},
+  tax_info: {},
+  pf_details: {},
+  esi_details: {},
+};
+async function setup(page: Page, code = "es") {
+  await page.addInitScript((code) => {
+    localStorage.setItem("empcloud-language", code);
+    localStorage.setItem("access_token", "local-payroll-localization-test");
+    localStorage.setItem(
+      "user",
+      JSON.stringify({
+        id: 1,
+        orgId: 1,
+        empcloudUserId: 1,
+        empcloudOrgId: 1,
+        role: "hr_admin",
+        firstName: "Test",
+        lastName: "Reviewer",
+        email: "reviewer@example.test",
+      }),
+    );
+  }, code);
+  await page.route("**/api/v1/**", (route) => {
+    const apiPath = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    let data: unknown = [];
+    if (apiPath === "/employees") data = { data: [], total: 0 };
+    if (apiPath === "/employees/e1") data = employee;
+    if (apiPath === "/self-service/profile") data = employee;
+    if (apiPath === "/self-service/dashboard") data = { employee };
+    if (apiPath === "/payroll") data = { data: [], total: 0 };
+    if (apiPath === "/attendance/summary/bulk") data = { data: [], canUploadOverrides: true };
+    if (apiPath.startsWith("/organizations/")) data = { name: "Original company", settings: {} };
+    if (apiPath === "/system/health/detailed") data = null;
+    if (apiPath === "/global/dashboard") data = {};
+    if (apiPath === "/global/employees/g1")
+      data = {
+        id: "g1",
+        name: "Original employee",
+        first_name: "Alex",
+        last_name: "Colleague",
+        status: "active",
+        salary_currency: "AED",
+        salary_amount: 123456,
+        start_date: "2021-01-01",
+        country: {
+          name: "United Arab Emirates",
+          code: "AE",
+          currency: "AED",
+          compliance_notes: {},
+        },
+      };
+    if (apiPath === "/payroll/r1")
+      data = {
+        id: "r1",
+        month: 5,
+        year: 2026,
+        status: "draft",
+        employee_count: 0,
+        total_gross: 0,
+        total_deductions: 0,
+        total_net: 0,
+      };
+    if (apiPath.startsWith("/salary-structures/employee/")) data = null;
+    if (apiPath.endsWith("/history")) data = [];
+    return route.fulfill({ json: { success: true, data } });
+  });
+}
+
+const routes = [
+  "/dashboard",
+  "/employees",
+  "/employees/new",
+  "/employees/import",
+  "/employees/e1",
+  "/employees/org-chart",
+  "/departments",
+  "/payroll/structures",
+  "/payroll/runs",
+  "/payroll/runs/r1",
+  "/payroll/analytics",
+  "/payslips",
+  "/tax",
+  "/tax/calculator",
+  "/tax/declarations",
+  "/attendance",
+  "/reimbursements",
+  "/holidays",
+  "/loans",
+  "/reports",
+  "/settings",
+  "/audit",
+  "/system",
+  "/announcements",
+  "/benefits",
+  "/gl-accounting",
+  "/pay-equity",
+  "/benchmarks",
+  "/total-rewards",
+  "/earned-wage",
+  "/insurance",
+  "/global-payroll",
+  "/global-payroll/employees",
+  "/global-payroll/employees/g1",
+  "/global-payroll/runs",
+  "/global-payroll/invoices",
+  "/global-payroll/compliance",
+  "/notifications",
+  "/exits",
+];
+for (const route of routes) {
+  test(`Spanish route smoke: ${route}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await setup(page);
+    await page.goto(route);
+    const main = page.locator("main");
+    await expect(main.locator("h1,h2,h3").first()).toBeVisible();
+    await expect(main).not.toContainText("[object Object]");
+    await expect(main).not.toContainText(
+      /(?:payrollCopy|attendancePage|globalPayrollRuns)\.[a-zA-Z]/,
+    );
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const code of languages) {
+  test(`${code}: changing the language preserves employee drafts and API option values`, async ({
+    page,
+  }) => {
+    await setup(page, "en");
+    await page.goto("/employees/new");
+    await page.locator("#first_name").fill("Original name");
+    await page.locator("#last_name").fill("Original surname");
+    await page.locator("#email").fill("unchanged@example.test");
+    const optionValues = await page
+      .locator("#employment_type option")
+      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+    await page.evaluate(async (code) => {
+      const { default: i18n } = await import("/src/lib/i18n.ts");
+      await i18n.changeLanguage(code);
+    }, code);
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+    await expect(page.locator("html")).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
+    await expect(page.locator("#first_name")).toHaveValue("Original name");
+    await expect(page.locator("#last_name")).toHaveValue("Original surname");
+    await expect(page.locator("#email")).toHaveValue("unchanged@example.test");
+    await expect(page.locator("main h1")).toHaveText(dictionary(code).payrollCopy["Add Employee"]);
+    expect(
+      await page
+        .locator("#employment_type option")
+        .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
+    ).toEqual(optionValues);
+  });
+}
+
+test("Spanish employee details preserve saved data and localize amounts", async ({ page }) => {
+  await setup(page);
+  await page.goto("/employees/e1");
+  await expect(page.locator("main")).toContainText("Original department");
+  await expect(page.locator("main")).toContainText("Original designation");
+  await expect(page.locator("main")).toContainText("Alex Colleague");
+  await expect(page.locator("main")).not.toContainText("[object Object]");
+  await expect(page.locator("main")).toContainText(dictionary("es").payrollCopy["Not assigned"]);
+  await expect(page.locator("main")).not.toContainText("No payslips yet");
+});
+
+for (const code of languages) {
+  test(`${code}: sign-in feature labels use the selected language`, async ({ page }) => {
+    await page.addInitScript((code) => localStorage.setItem("empcloud-language", code), code);
+    await page.goto("/login");
+    await expect(
+      page.getByText(dictionary(code).payrollCopy["Salary processing"], { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(dictionary(code).payrollCopy["Tax computation"], { exact: true }),
+    ).toBeVisible();
+  });
+}
+
+for (const code of ["es", "ja", "ar"]) {
+  test(`${code}: translated bulk updates preserve fixed CSV headers and membership dates`, async ({
+    page,
+  }) => {
+    await setup(page, code);
+    let saved: unknown;
+    await page.route("**/api/v1/employees/bulk-update", async (route) => {
+      saved = route.request().postDataJSON();
+      await route.fulfill({
+        json: { success: true, data: { updated: 1, failed: 0, results: [] } },
+      });
+    });
+    await page.goto("/employees");
+    await page
+      .getByRole("button", { name: dictionary(code).employeeList.bulkUpdate, exact: true })
+      .click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "membership-dates.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "Employee Code,First Name,Gender,PF Membership Date,EPS Membership Date\nEMP008,Original name,female,2020-01-02,2020-01-03\n",
+      ),
+    });
+    const update = dictionary(code).payrollCopy["Update ({{value0}} rows)"].replace(
+      "{{value0}}",
+      "1",
+    );
+    await page.getByRole("button", { name: update, exact: true }).click();
+    await expect.poll(() => saved).toBeTruthy();
+    expect(saved).toMatchObject({
+      updates: [
+        {
+          key: { empCode: "EMP008" },
+          user: { firstName: "Original name", gender: "female" },
+          pfDetails: { pfMembershipDate: "2020-01-02", epsMembershipDate: "2020-01-03" },
+        },
+      ],
+    });
+  });
+}
+
+test("Spanish populated health status has no nested English status label", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/v1/system/health/detailed", (route) =>
+    route.fulfill({ json: { success: true, data: { status: "healthy", checks: {} } } }),
+  );
+  await page.goto("/system");
+  const copy = dictionary("es").payrollCopy;
+  await expect(page.locator("main")).toContainText(
+    copy["System is {{value0}}"].replace("{{value0}}", copy.Healthy),
+  );
+  await expect(page.locator("main")).not.toContainText("Healthy");
+});
+
+test("Arabic narrow dark-mode employee creation retains a usable form", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, "ar");
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.goto("/employees/new");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.locator("#first_name").fill("اسم محفوظ");
+  await expect(page.locator("#first_name")).toHaveValue("اسم محفوظ");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+  await page.screenshot({ path: "test-results/payroll-arabic-mobile.png", fullPage: true });
+});
+
+test("Spanish settings labels and helper text are localized", async ({ page }) => {
+  await setup(page);
+  await page.goto("/settings");
+  const copy = dictionary("es").payrollCopy;
+  await expect(page.locator('label[for="org_name"]')).toHaveText(copy["Company Name"]);
+  await page.getByRole("button", { name: copy.Statutory, exact: true }).click();
+  await expect(
+    page.getByText(copy["Tune rate, wage basis and rupee cap independently below."], {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/payroll-spanish-settings.png", fullPage: true });
+});
+
+for (const route of [
+  "/my",
+  "/my/payslips",
+  "/my/salary",
+  "/my/tax",
+  "/my/declarations",
+  "/my/reimbursements",
+  "/my/profile",
+]) {
+  test(`Spanish self-service route smoke: ${route}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await setup(page);
+    await page.addInitScript(() => {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      localStorage.setItem("user", JSON.stringify({ ...user, role: "employee" }));
+    });
+    await page.goto(route);
+    await expect(page.locator("main h1, main h2, main h3").first()).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("[object Object]");
+    expect(errors).toEqual([]);
+  });
+}

@@ -1,6 +1,7 @@
 import axios from "axios";
 import toast from "react-hot-toast";
 import type { ApiResponse } from "@emp-payroll/shared";
+import i18n from "@/lib/i18n";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
 
@@ -92,7 +93,7 @@ function forceLogout() {
   }
 
   try {
-    toast.error("Your session has expired. Please sign in again.");
+    toast.error(i18n.t("common.sessionExpired"));
   } catch {
     /* if the toaster isn't mounted yet, the redirect is the authoritative
        signal — keep going. */

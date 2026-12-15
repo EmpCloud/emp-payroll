@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollError } from "@/lib/payroll-copy";
 import { useState, useRef } from "react";
 import { Modal } from "./Modal";
 import { Button } from "./Button";
@@ -15,6 +16,7 @@ interface BulkSalaryCSVModalProps {
 }
 
 export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVModalProps) {
+  usePayrollLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<any[]>([]);
   const [structureId, setStructureId] = useState("");
@@ -66,7 +68,7 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
       link.click();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Unable to download salary template");
+      toast.error(payrollError(err, payrollText("Unable to download salary template")));
     } finally {
       setDownloading(false);
     }
@@ -102,13 +104,13 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
 
   async function handleImport() {
     if (!file || !structureId) {
-      toast.error("Please select salary structure");
+      toast.error(payrollText("Please select salary structure"));
       return;
     }
     // #360 — Effective From cannot be a past date.
     const todayStr = new Date().toISOString().slice(0, 10);
     if (effectiveFrom < todayStr) {
-      toast.error("Effective From date cannot be in the past.");
+      toast.error(payrollText("Effective From date cannot be in the past."));
       return;
     }
     setImporting(true);
@@ -149,7 +151,7 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
             continue;
           }
           if (!Number.isFinite(ctc) || ctc <= 0) {
-            errors.push(`${employeeId}: Invalid or missing CTC`);
+            errors.push(payrollText("{{value0}}: Invalid or missing CTC", { value0: employeeId }));
             failed++;
             continue;
           }
@@ -183,7 +185,7 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
           success++;
         } catch (err: any) {
           failed++;
-          errors.push(`Row: ${err.message}`);
+          errors.push(payrollText("Row: {{value0}}", { value0: err.message }));
         }
       }
 
@@ -219,7 +221,9 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
           ],
         });
         if (updated > 0) {
-          toast.success(`Updated salary for ${updated} employee(s)`);
+          toast.success(
+            payrollText("Updated salary for {{value0}} employee(s)", { value0: updated }),
+          );
           onSuccess?.();
         }
       } catch (err: any) {
@@ -228,7 +232,7 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
           failed: assignments.length,
           errors: [err.response?.data?.error?.message || "Failed"],
         });
-        toast.error("Failed to update salaries");
+        toast.error(payrollText("Failed to update salaries"));
       }
 
       setImporting(false);
@@ -249,7 +253,7 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
     <Modal
       open={open}
       onClose={handleClose}
-      title="Bulk Update Salary from CSV"
+      title={payrollText("Bulk Update Salary from CSV")}
       className="max-w-2xl"
     >
       <div className="space-y-4">
@@ -257,21 +261,25 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
           <>
             <Button variant="outline" onClick={downloadTemplate} disabled={downloading}>
               <Download className="mr-2 h-4 w-4" />
-              {downloading ? "Preparing template..." : "Download employee salary template"}
+              {downloading
+                ? payrollText("Preparing template...")
+                : payrollText("Download employee salary template")}
             </Button>
             <p className="text-xs text-gray-500">
-              Includes all payroll employees and their current annual CTC. Enter a salary for
-              employees with a blank CTC; blank rows are skipped on import. All rows with a CTC will
-              be updated using the selected salary structure.
+              {payrollText(
+                "Includes all payroll employees and their current annual CTC. Enter a salary for employees with a blank CTC; blank rows are skipped on import. All rows with a CTC will be updated using the selected salary structure.",
+              )}
             </p>
             <div
               onClick={() => inputRef.current?.click()}
               className="hover:border-brand-400 hover:bg-brand-50 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 p-8 transition-colors"
             >
               <Upload className="h-10 w-10 text-gray-400" />
-              <p className="mt-2 text-sm font-medium text-gray-700">Click to upload CSV file</p>
+              <p className="mt-2 text-sm font-medium text-gray-700">
+                {payrollText("Click to upload CSV file")}
+              </p>
               <p className="mt-1 text-xs text-gray-400">
-                Required columns: Employee ID, Annual CTC
+                {payrollText("Required columns: Employee ID, Annual CTC")}
               </p>
             </div>
             <input
@@ -283,18 +291,20 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
             />
 
             <div className="rounded-lg bg-gray-50 p-3">
-              <p className="text-xs font-medium text-gray-600">Expected CSV format:</p>
+              <p className="text-xs font-medium text-gray-600">
+                {payrollText("Expected CSV format:")}
+              </p>
               <code className="mt-1 block text-xs text-gray-500">
-                Employee ID,Annual CTC,[Bank Name],[Account Number],[IFSC]
+                {payrollText("Employee ID,Annual CTC,[Bank Name],[Account Number],[IFSC]")}
               </code>
               <p className="mt-2 text-xs text-gray-600">
-                Example:
+                {payrollText("Example:")}
                 <br />
-                EMP001,1200000,HDFC Bank,1234567890,HDFC0001234
+                {payrollText("EMP001,1200000,HDFC Bank,1234567890,HDFC0001234")}
                 <br />
-                EMP002,1500000,ICICI Bank,0987654321,ICIC0005678
+                {payrollText("EMP002,1500000,ICICI Bank,0987654321,ICIC0005678")}
                 <br />
-                <span className="text-gray-500">(Bank details are optional)</span>
+                <span className="text-gray-500">{payrollText("(Bank details are optional)")}</span>
               </p>
             </div>
           </>
@@ -305,7 +315,9 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">{file.name}</p>
                 <p className="text-xs text-gray-500">
-                  {preview.length > 0 ? `${preview.length}+ rows detected` : "Parsing..."}
+                  {preview.length > 0
+                    ? payrollText("{{value0}}+ rows detected", { value0: preview.length })
+                    : payrollText("Parsing...")}
                 </p>
               </div>
               <Button
@@ -317,20 +329,22 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
                   setResult(null);
                 }}
               >
-                Change
+                {payrollText("Change")}
               </Button>
             </div>
 
             {!result && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-700">Salary Structure *</label>
+                  <label className="text-xs font-medium text-gray-700">
+                    {payrollText("Salary Structure *")}
+                  </label>
                   <select
                     value={structureId}
                     onChange={(e) => setStructureId(e.target.value)}
                     className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
-                    <option value="">Select Structure</option>
+                    <option value="">{payrollText("Select Structure")}</option>
                     {Array.isArray(structures) &&
                       structures.map((s: any) => (
                         <option key={s.id} value={String(s.id)}>
@@ -340,7 +354,9 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-700">Effective From *</label>
+                  <label className="text-xs font-medium text-gray-700">
+                    {payrollText("Effective From *")}
+                  </label>
                   <input
                     type="date"
                     value={effectiveFrom}
@@ -389,14 +405,14 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
                   <div className="flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
                     <span className="text-sm font-medium text-green-700">
-                      {result.success} updated
+                      {payrollText("{{value0}} updated", { value0: result.success })}
                     </span>
                   </div>
                   {result.failed > 0 && (
                     <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2">
                       <AlertCircle className="h-4 w-4 text-red-600" />
                       <span className="text-sm font-medium text-red-700">
-                        {result.failed} failed
+                        {payrollText("{{value0}} failed", { value0: result.failed })}
                       </span>
                     </div>
                   )}
@@ -415,13 +431,18 @@ export function BulkSalaryCSVModal({ open, onClose, onSuccess }: BulkSalaryCSVMo
 
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={handleClose}>
-            {result ? "Done" : "Cancel"}
+            {result ? payrollText("Done") : payrollText("Cancel")}
           </Button>
           {file && !result && (
             <Button onClick={handleImport} disabled={!structureId || importing}>
               {importing
-                ? "Updating..."
-                : `Update ${preview.length > 0 ? `(${preview.length}+ rows)` : ""}`}
+                ? payrollText("Updating...")
+                : payrollText("Update {{value0}}", {
+                    value0:
+                      preview.length > 0
+                        ? payrollText("({{count}}+ rows)", { count: preview.length })
+                        : "",
+                  })}
             </Button>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -20,6 +21,7 @@ import {
 import { apiGet } from "@/api/client";
 
 export function SystemHealthPage() {
+  usePayrollLanguage();
   // #147 — Use the shared axios client so the health check rides on the same
   // base URL + credentials as every other API call. The old raw fetch stripped
   // `/api/v1` from VITE_API_URL and hit `/health/detailed` at the root — which
@@ -38,11 +40,11 @@ export function SystemHealthPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="System Health"
-        description="Server status and diagnostics"
+        title={payrollText("System Health")}
+        description={payrollText("Server status and diagnostics")}
         actions={
           <Button variant="outline" size="sm" onClick={() => refetch()} loading={isFetching}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {payrollText("Refresh")}
           </Button>
         }
       />
@@ -55,7 +57,7 @@ export function SystemHealthPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <XCircle className="mx-auto h-12 w-12 text-red-400" />
-            <p className="mt-4 text-red-600">Server unreachable</p>
+            <p className="mt-4 text-red-600">{payrollText("Server unreachable")}</p>
           </CardContent>
         </Card>
       ) : (
@@ -77,11 +79,18 @@ export function SystemHealthPage() {
                 )}
                 <div>
                   <p className="font-semibold text-gray-900">
-                    System is {data.status === "healthy" ? "Healthy" : "Degraded"}
+                    {payrollText("System is {{value0}}", {
+                      value0:
+                        data.status === "healthy"
+                          ? payrollText("Healthy")
+                          : payrollText("Degraded"),
+                    })}
                   </p>
                   <p className="text-sm text-gray-500">
-                    Response time: {data.responseTime} | Environment: {data.environment} | Version:{" "}
-                    {data.version}
+                    {payrollText(
+                      "Response time: {{value0}} | Environment: {{value1}} | Version: {{value2}}",
+                      { value0: data.responseTime, value1: data.environment, value2: data.version },
+                    )}
                   </p>
                 </div>
               </div>
@@ -97,10 +106,10 @@ export function SystemHealthPage() {
                     <Database className="h-5 w-5 text-blue-600" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Database</p>
+                    <p className="text-xs text-gray-500">{payrollText("Database")}</p>
                     <div className="flex items-center gap-2">
                       <Badge variant={data.checks?.database?.status === "ok" ? "active" : "danger"}>
-                        {data.checks?.database?.status || "unknown"}
+                        {data.checks?.database?.status || payrollText("unknown")}
                       </Badge>
                       {data.checks?.database?.latency && (
                         <span className="text-xs text-gray-400">
@@ -124,11 +133,13 @@ export function SystemHealthPage() {
                     <HardDrive className="h-5 w-5 text-purple-600" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Memory</p>
+                    <p className="text-xs text-gray-500">{payrollText("Memory")}</p>
                     <p className="text-sm font-semibold">{data.checks?.memory?.heapUsed || "—"}</p>
                     <p className="text-xs text-gray-400">
-                      of {data.checks?.memory?.heapTotal || "—"} heap |{" "}
-                      {data.checks?.memory?.rss || "—"} RSS
+                      {payrollText("of {{value0}} heap | {{value1}} RSS", {
+                        value0: data.checks?.memory?.heapTotal || "—",
+                        value1: data.checks?.memory?.rss || "—",
+                      })}
                     </p>
                   </div>
                 </div>
@@ -143,10 +154,12 @@ export function SystemHealthPage() {
                     <Clock className="h-5 w-5 text-green-600" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Uptime</p>
+                    <p className="text-xs text-gray-500">{payrollText("Uptime")}</p>
                     <p className="text-sm font-semibold">{data.checks?.uptime?.formatted || "—"}</p>
                     <p className="text-xs text-gray-400">
-                      {data.checks?.uptime?.process || "—"} seconds
+                      {payrollText("{{value0}} seconds", {
+                        value0: data.checks?.uptime?.process || "—",
+                      })}
                     </p>
                   </div>
                 </div>
@@ -161,7 +174,7 @@ export function SystemHealthPage() {
                     <Activity className="h-5 w-5 text-orange-600" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Data</p>
+                    <p className="text-xs text-gray-500">{payrollText("Data")}</p>
                     <div className="flex gap-3 text-xs">
                       <span className="flex items-center gap-1">
                         <Users className="h-3 w-3" /> {data.checks?.data?.employees ?? "—"}
@@ -182,7 +195,7 @@ export function SystemHealthPage() {
           {/* Raw JSON */}
           <Card>
             <CardHeader>
-              <CardTitle>Raw Health Response</CardTitle>
+              <CardTitle>{payrollText("Raw Health Response")}</CardTitle>
             </CardHeader>
             <CardContent>
               <pre className="max-h-64 overflow-auto rounded-lg bg-gray-900 p-4 text-xs text-green-400">

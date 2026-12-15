@@ -1,3 +1,4 @@
+import { payrollText, payrollError } from "@/lib/payroll-copy";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -145,9 +146,9 @@ export function GlobalPayrollRunsPage() {
     try {
       if (isUaeCreate) {
         if (!uaeEmployer.name.trim())
-          throw new Error("Enter the employer’s legal name for payslips.");
+          throw new Error(payrollText("Enter the employer’s legal name for payslips."));
         if (Number(year) < 2026 || (Number(year) === 2026 && Number(month) < 6))
-          throw new Error("UAE payroll is supported from June 2026 onward.");
+          throw new Error(payrollText("UAE payroll is supported from June 2026 onward."));
         assertUaeFormValues(uaeInputs);
       }
       await apiPost("/global/payroll-runs", {
@@ -174,9 +175,7 @@ export function GlobalPayrollRunsPage() {
       setUaeInputs({});
       qc.invalidateQueries({ queryKey: ["global-payroll-runs"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || err.message || t("payrollRuns.createFailed"),
-      );
+      toast.error(payrollError(err, t("payrollRuns.createFailed")));
     } finally {
       setSaving(false);
     }
@@ -192,9 +191,7 @@ export function GlobalPayrollRunsPage() {
       qc.invalidateQueries({ queryKey: ["global-payroll-runs"] });
       qc.invalidateQueries({ queryKey: ["global-payroll-run", runId] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("globalPayrollRuns.messages.approveFailed"),
-      );
+      toast.error(payrollError(err, t("globalPayrollRuns.messages.approveFailed")));
     }
   };
 
@@ -205,9 +202,7 @@ export function GlobalPayrollRunsPage() {
       qc.invalidateQueries({ queryKey: ["global-payroll-runs"] });
       qc.invalidateQueries({ queryKey: ["global-payroll-run", runId] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("globalPayrollRuns.messages.markPaidFailed"),
-      );
+      toast.error(payrollError(err, t("globalPayrollRuns.messages.markPaidFailed")));
     }
   };
 
@@ -227,8 +222,11 @@ export function GlobalPayrollRunsPage() {
             <p
               className={`mt-1 text-xs ${row.uae_calendar.isOverdue ? "text-amber-700" : "text-gray-500"}`}
             >
-              Lock {row.uae_calendar.lockDate} · Approve {row.uae_calendar.approvalDate} · Pay{" "}
-              {row.uae_calendar.paymentDueDate}
+              {payrollText("Lock {{value0}} · Approve {{value1}} · Pay {{value2}}", {
+                value0: row.uae_calendar.lockDate,
+                value1: row.uae_calendar.approvalDate,
+                value2: row.uae_calendar.paymentDueDate,
+              })}
             </p>
           )}
         </div>
@@ -299,8 +297,8 @@ export function GlobalPayrollRunsPage() {
               <Check className="mr-1 h-3 w-3" />
               {row.country_code === "AE"
                 ? row.status === "locked"
-                  ? "Review and approve"
-                  : "Review and lock"
+                  ? payrollText("Review and approve")
+                  : payrollText("Review and lock")
                 : t("globalPayrollRuns.actions.approve")}
             </Button>
           )}
@@ -314,7 +312,7 @@ export function GlobalPayrollRunsPage() {
             >
               <DollarSign className="mr-1 h-3 w-3" />
               {row.country_code === "AE"
-                ? "Reconcile payments"
+                ? payrollText("Reconcile payments")
                 : t("globalPayrollRuns.actions.markPaid")}
             </Button>
           )}
@@ -348,7 +346,7 @@ export function GlobalPayrollRunsPage() {
             options={[
               { value: "", label: t("globalPayrollRuns.allStatuses") },
               { value: "draft", label: t("payrollRuns.statuses.draft") },
-              { value: "locked", label: "Locked" },
+              { value: "locked", label: payrollText("Locked") },
               { value: "approved", label: t("payrollRuns.statuses.approved") },
               { value: "paid", label: t("payrollRuns.statuses.paid") },
               { value: "cancelled", label: t("payrollRuns.statuses.cancelled") },
@@ -425,16 +423,20 @@ export function GlobalPayrollRunsPage() {
           </div>
           <p className="text-xs text-gray-500">
             {isUaeCreate
-              ? "UAE payroll is supported from June 2026 onward. Review effective employee profiles and this period’s inputs before creating the draft."
+              ? payrollText(
+                  "UAE payroll is supported from June 2026 onward. Review effective employee profiles and this period’s inputs before creating the draft.",
+                )
               : t("globalPayrollRuns.createModal.calculationNotice")}
           </p>
           {isUaeCreate && (
             <div className="space-y-4">
               <fieldset className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
-                <legend className="px-1 font-medium">Payroll cutoffs and reminders</legend>
+                <legend className="px-1 font-medium">
+                  {payrollText("Payroll cutoffs and reminders")}
+                </legend>
                 <Input
-                  label="Lock inputs days before payment due"
-                  aria-label="Lock inputs days before payment due"
+                  label={payrollText("Lock inputs days before payment due")}
+                  aria-label={payrollText("Lock inputs days before payment due")}
                   type="number"
                   min="0"
                   max="31"
@@ -444,8 +446,8 @@ export function GlobalPayrollRunsPage() {
                   }
                 />
                 <Input
-                  label="Approve days before payment due"
-                  aria-label="Approve days before payment due"
+                  label={payrollText("Approve days before payment due")}
+                  aria-label={payrollText("Approve days before payment due")}
                   type="number"
                   min="0"
                   max="31"
@@ -459,22 +461,24 @@ export function GlobalPayrollRunsPage() {
                 />
               </fieldset>
               <fieldset className="space-y-3 rounded-lg border p-4">
-                <legend className="px-1 font-medium">Employer identity on payslips</legend>
+                <legend className="px-1 font-medium">
+                  {payrollText("Employer identity on payslips")}
+                </legend>
                 <Input
-                  label="Employer legal name"
-                  aria-label="Employer legal name"
+                  label={payrollText("Employer legal name")}
+                  aria-label={payrollText("Employer legal name")}
                   value={uaeEmployer.name}
                   onChange={(e) => setUaeEmployer({ ...uaeEmployer, name: e.target.value })}
                 />
                 <Input
-                  label="Employer address"
-                  aria-label="Employer address"
+                  label={payrollText("Employer address")}
+                  aria-label={payrollText("Employer address")}
                   value={uaeEmployer.address}
                   onChange={(e) => setUaeEmployer({ ...uaeEmployer, address: e.target.value })}
                 />
                 <Input
-                  label="Employer registration number"
-                  aria-label="Employer registration number"
+                  label={payrollText("Employer registration number")}
+                  aria-label={payrollText("Employer registration number")}
                   value={uaeEmployer.registrationNumber}
                   onChange={(e) =>
                     setUaeEmployer({ ...uaeEmployer, registrationNumber: e.target.value })
@@ -486,25 +490,27 @@ export function GlobalPayrollRunsPage() {
                   <summary className="cursor-pointer text-sm font-medium">
                     {employee.first_name} {employee.last_name} · {employee.status}
                     {!employee.uae_profile
-                      ? " · Needs UAE profile configuration"
+                      ? payrollText(" · Needs UAE profile configuration")
                       : ` · ${employee.uae_profile.jurisdiction.toUpperCase()}`}
                   </summary>
                   {!employee.uae_profile && (
                     <p className="text-sm text-amber-800">
-                      Configure this employee’s UAE profile before payroll.{" "}
+                      {payrollText("Configure this employee’s UAE profile before payroll.")}{" "}
                       <a
                         className="underline"
                         href={`/global-payroll/employees/${employee.id}`}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Open employee profile
+                        {payrollText("Open employee profile")}
                       </a>
                     </p>
                   )}
                   {employee.status !== "active" && (
                     <p className="text-xs text-gray-500">
-                      This employee is included only when Final settlement is selected below.
+                      {payrollText(
+                        "This employee is included only when Final settlement is selected below.",
+                      )}
                     </p>
                   )}
                   <UaePeriodForm
@@ -536,7 +542,10 @@ export function GlobalPayrollRunsPage() {
       <Modal
         open={!!showDetail}
         onClose={() => {
-          if (dirtyUaeRun === showDetail && !window.confirm("Discard unsaved UAE payroll inputs?"))
+          if (
+            dirtyUaeRun === showDetail &&
+            !window.confirm(payrollText("Discard unsaved UAE payroll inputs?"))
+          )
             return;
           setShowDetail(null);
           setDirtyUaeRun(null);
@@ -657,7 +666,7 @@ export function GlobalPayrollRunsPage() {
             )}
             {dirtyUaeRun === runDetail.id && (
               <p className="text-sm text-amber-800">
-                Save inputs and recalculate before approving this run.
+                {payrollText("Save inputs and recalculate before approving this run.")}
               </p>
             )}
 

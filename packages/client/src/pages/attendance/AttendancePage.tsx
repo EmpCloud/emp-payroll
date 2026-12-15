@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -540,7 +541,7 @@ function MarkAllForm({
           onClose();
           onSuccess();
         } catch (err: any) {
-          toast.error(err.response?.data?.error?.message || t("attendancePage.markFailed"));
+          toast.error(payrollError(err, t("attendancePage.markFailed")));
         } finally {
           setMarking(false);
         }
@@ -765,7 +766,7 @@ function MarkSingleForm({
           onClose();
           onSuccess();
         } catch (err: any) {
-          toast.error(err.response?.data?.error?.message || t("attendancePage.markFailed"));
+          toast.error(payrollError(err, t("attendancePage.markFailed")));
         } finally {
           setMarking(false);
         }

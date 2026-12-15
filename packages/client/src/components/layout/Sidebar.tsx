@@ -325,6 +325,7 @@ const SECTION_KEYS: Record<string, string> = {
 const ITEM_KEYS: Record<string, string> = {
   Dashboard: "dashboard",
   Employees: "employees",
+  "Exit Management": "exitManagement",
   "Org Chart": "orgChart",
   Departments: "departments",
   Attendance: "attendance",

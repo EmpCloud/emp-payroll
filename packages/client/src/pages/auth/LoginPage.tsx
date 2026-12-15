@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +11,7 @@ import { saveAuth } from "@/api/auth";
 import toast from "react-hot-toast";
 
 export function LoginPage() {
+  usePayrollLanguage();
   const navigate = useNavigate();
   const loginMutation = useLogin();
   const [email, setEmail] = useState("");
@@ -43,7 +45,7 @@ export function LoginPage() {
     const submitPassword = fdPassword || password;
 
     if (!submitEmail || !submitPassword) {
-      toast.error("Please enter both your email and password");
+      toast.error(payrollText("Please enter both your email and password"));
       return;
     }
 
@@ -59,14 +61,16 @@ export function LoginPage() {
       });
       if (res.success) {
         saveAuth(res.data);
-        toast.success(`Welcome back, ${res.data.user.firstName}!`);
+        toast.success(
+          payrollText("Welcome back, {{value0}}!", { value0: res.data.user.firstName }),
+        );
         const role = res.data.user.role;
         navigate(role === "hr_admin" || role === "hr_manager" ? "/dashboard" : "/my");
       } else {
-        toast.error(res.error?.message || "Login failed");
+        toast.error(res.error?.message || payrollText("Login failed"));
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Login failed. Check your credentials.");
+      toast.error(payrollError(err, payrollText("Login failed. Check your credentials.")));
     }
   }
 
@@ -75,10 +79,10 @@ export function LoginPage() {
     setForgotLoading(true);
     try {
       await apiPost("/auth/forgot-password", { email: forgotEmail });
-      toast.success("OTP sent to your email (check console in dev mode)");
+      toast.success(payrollText("OTP sent to your email (check console in dev mode)"));
       setForgotStep("otp");
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Failed");
+      toast.error(payrollError(err, payrollText("Failed")));
     } finally {
       setForgotLoading(false);
     }
@@ -94,11 +98,11 @@ export function LoginPage() {
         otp: fd.get("otp") as string,
         newPassword: fd.get("newPassword") as string,
       });
-      toast.success("Password reset! You can now log in.");
+      toast.success(payrollText("Password reset! You can now log in."));
       setForgotOpen(false);
       setForgotStep("email");
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Invalid OTP");
+      toast.error(payrollError(err, payrollText("Invalid OTP")));
     } finally {
       setForgotLoading(false);
     }
@@ -115,21 +119,24 @@ export function LoginPage() {
             </div>
             <span className="text-2xl font-bold">EMP Payroll</span>
           </div>
-          <h2 className="mb-4 text-3xl font-bold leading-tight">Streamline payroll management</h2>
+          <h2 className="mb-4 text-3xl font-bold leading-tight">
+            {payrollText("Streamline payroll management")}
+          </h2>
           <p className="text-brand-100 text-lg leading-relaxed">
-            Process salaries, manage tax compliance, generate payslips, handle reimbursements, and
-            track loans -- all in one place.
+            {payrollText(
+              "Process salaries, manage tax compliance, generate payslips, handle reimbursements, and track loans -- all in one place.",
+            )}
           </p>
           <div className="mt-10 grid grid-cols-2 gap-4">
             {[
-              "Salary processing",
-              "Tax computation",
-              "Payslip generation",
-              "Compliance",
-              "Reimbursements",
-              "Loans & advances",
-              "Reports",
-              "Multi-currency",
+              payrollText("Salary processing"),
+              payrollText("Tax computation"),
+              payrollText("Payslip generation"),
+              payrollText("Compliance"),
+              payrollText("Reimbursements"),
+              payrollText("Loans & advances"),
+              payrollText("Reports"),
+              payrollText("Multi-currency"),
             ].map((feature) => (
               <div key={feature} className="text-brand-100 flex items-center gap-2 text-sm">
                 <div className="bg-brand-300 h-1.5 w-1.5 rounded-full" />
@@ -151,26 +158,28 @@ export function LoginPage() {
           </div>
 
           <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
-            <p className="mt-1 text-sm text-gray-500">Sign in to manage your payroll</p>
+            <h2 className="text-2xl font-bold text-gray-900">{payrollText("Welcome back")}</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              {payrollText("Sign in to manage your payroll")}
+            </p>
 
             {sessionExpired && (
               <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                Your session has expired. Please sign in again.
+                {payrollText("Your session has expired. Please sign in again.")}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div className="space-y-1">
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                  Email address
+                  {payrollText("Email address")}
                 </label>
                 <input
                   id="email"
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@company.com"
+                  placeholder={payrollText("you@company.com")}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -180,7 +189,7 @@ export function LoginPage() {
 
               <div className="space-y-1">
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                  Password
+                  {payrollText("Password")}
                 </label>
                 <div className="relative">
                   <input
@@ -188,7 +197,7 @@ export function LoginPage() {
                     name="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    placeholder="Enter your password"
+                    placeholder={payrollText("Enter your password")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -198,7 +207,9 @@ export function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? payrollText("Hide password") : payrollText("Show password")
+                    }
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -212,7 +223,7 @@ export function LoginPage() {
                     defaultChecked
                     className="text-brand-600 focus:ring-brand-500 rounded border-gray-300"
                   />
-                  <span className="text-gray-600">Remember me</span>
+                  <span className="text-gray-600">{payrollText("Remember me")}</span>
                 </label>
                 <button
                   type="button"
@@ -222,7 +233,7 @@ export function LoginPage() {
                   }}
                   className="text-brand-600 hover:text-brand-700 text-sm font-medium"
                 >
-                  Forgot password?
+                  {payrollText("Forgot password?")}
                 </button>
               </div>
 
@@ -232,23 +243,25 @@ export function LoginPage() {
                 className="bg-brand-600 hover:bg-brand-700 focus-visible:ring-brand-500 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
               >
                 {loginMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Sign in
+                {payrollText("Sign in")}
               </button>
             </form>
           </div>
 
           <p className="mt-6 text-center text-sm text-gray-500">
-            Don't have an account?{" "}
+            {payrollText("Don't have an account?")}{" "}
             <button
               type="button"
               onClick={() => setContactOpen(true)}
               className="text-brand-600 hover:text-brand-700 font-medium"
             >
-              Contact your HR admin
+              {payrollText("Contact your HR admin")}
             </button>
           </p>
 
-          <p className="mt-4 text-center text-xs text-gray-400">Part of the EMP HRMS ecosystem</p>
+          <p className="mt-4 text-center text-xs text-gray-400">
+            {payrollText("Part of the EMP HRMS ecosystem")}
+          </p>
         </div>
       </div>
 
@@ -256,17 +269,18 @@ export function LoginPage() {
       <Modal
         open={contactOpen}
         onClose={() => setContactOpen(false)}
-        title="Contact HR Admin"
+        title={payrollText("Contact HR Admin")}
         className="max-w-sm"
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-500">
-            If you don't have an account, please reach out to your HR administrator to get access to
-            the payroll system.
+            {payrollText(
+              "If you don't have an account, please reach out to your HR administrator to get access to the payroll system.",
+            )}
           </p>
           <div className="flex justify-end">
             <Button variant="outline" onClick={() => setContactOpen(false)}>
-              Close
+              {payrollText("Close")}
             </Button>
           </div>
         </div>
@@ -276,41 +290,42 @@ export function LoginPage() {
       <Modal
         open={forgotOpen}
         onClose={() => setForgotOpen(false)}
-        title="Reset Password"
+        title={payrollText("Reset Password")}
         className="max-w-sm"
       >
         {forgotStep === "email" ? (
           <form onSubmit={handleForgotSubmitEmail} className="space-y-4">
             <p className="text-sm text-gray-500">
-              Enter your email address and we'll send you a 6-digit OTP.
+              {payrollText("Enter your email address and we'll send you a 6-digit OTP.")}
             </p>
             <Input
               id="forgotEmail"
-              label="Email"
+              label={payrollText("Email")}
               type="email"
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
-              placeholder="you@company.com"
+              placeholder={payrollText("you@company.com")}
               required
             />
             <div className="flex justify-end gap-3">
               <Button variant="outline" type="button" onClick={() => setForgotOpen(false)}>
-                Cancel
+                {payrollText("Cancel")}
               </Button>
               <Button type="submit" loading={forgotLoading}>
-                Send OTP
+                {payrollText("Send OTP")}
               </Button>
             </div>
           </form>
         ) : (
           <form onSubmit={handleForgotSubmitOTP} className="space-y-4">
             <p className="text-sm text-gray-500">
-              Enter the 6-digit OTP sent to <strong>{forgotEmail}</strong> and your new password.
+              {payrollText("Enter the 6-digit OTP sent to")}
+              <strong>{forgotEmail}</strong> {payrollText("and your new password.")}
             </p>
             <Input
               id="otp"
               name="otp"
-              label="OTP Code"
+              label={payrollText("OTP Code")}
               placeholder="123456"
               maxLength={6}
               required
@@ -318,17 +333,17 @@ export function LoginPage() {
             <Input
               id="newPassword"
               name="newPassword"
-              label="New Password"
+              label={payrollText("New Password")}
               type="password"
-              placeholder="Min 8 characters"
+              placeholder={payrollText("Min 8 characters")}
               required
             />
             <div className="flex justify-end gap-3">
               <Button variant="outline" type="button" onClick={() => setForgotStep("email")}>
-                Back
+                {payrollText("Back")}
               </Button>
               <Button type="submit" loading={forgotLoading}>
-                Reset Password
+                {payrollText("Reset Password")}
               </Button>
             </div>
           </form>

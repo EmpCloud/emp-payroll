@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
@@ -60,7 +61,7 @@ export function HolidaysPage() {
       qc.invalidateQueries({ queryKey: ["holidays"] });
       setShowAdd(false);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || t("holidaysPage.messages.addFailed"));
+      toast.error(payrollError(err, t("holidaysPage.messages.addFailed")));
     }
   }
 

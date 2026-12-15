@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -99,7 +100,7 @@ export function BenefitsPage() {
       qc.invalidateQueries({ queryKey: ["benefit-plans"] });
       qc.invalidateQueries({ queryKey: ["benefits-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("benefitsPage.messages.savePlanFailed"));
+      toast.error(payrollError(err, t("benefitsPage.messages.savePlanFailed")));
     } finally {
       setCreating(false);
     }
@@ -113,9 +114,7 @@ export function BenefitsPage() {
       qc.invalidateQueries({ queryKey: ["benefit-plans"] });
       qc.invalidateQueries({ queryKey: ["benefits-dashboard"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("benefitsPage.messages.deactivateFailed"),
-      );
+      toast.error(payrollError(err, t("benefitsPage.messages.deactivateFailed")));
     }
   }
 
@@ -138,7 +137,7 @@ export function BenefitsPage() {
       qc.invalidateQueries({ queryKey: ["benefit-enrollments"] });
       qc.invalidateQueries({ queryKey: ["benefits-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("benefitsPage.messages.enrollFailed"));
+      toast.error(payrollError(err, t("benefitsPage.messages.enrollFailed")));
     } finally {
       setCreating(false);
     }
@@ -151,7 +150,7 @@ export function BenefitsPage() {
       qc.invalidateQueries({ queryKey: ["benefit-enrollments"] });
       qc.invalidateQueries({ queryKey: ["benefits-dashboard"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("benefitsPage.messages.actionFailed"));
+      toast.error(payrollError(err, t("benefitsPage.messages.actionFailed")));
     }
   }
 

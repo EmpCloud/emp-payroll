@@ -1,3 +1,4 @@
+import { payrollUaeError, payrollText, usePayrollLanguage, payrollEnum } from "@/lib/payroll-copy";
 import { useState } from "react";
 import type { UaeEmployeeProfile } from "@emp-payroll/shared";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,9 +7,10 @@ import { apiPut } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
-import { assertUaeProfile, filsToAed, uaeRequestError } from "@/lib/uae-payroll";
+import { assertUaeProfile, filsToAed } from "@/lib/uae-payroll";
 import { newUaeProfile, UAE_JURISDICTIONS, UaeProfileForm } from "./UaeProfileForm";
 import { UaeEmployeeLink } from "./UaeEmployeeLink";
+import { formatDate, formatAedAmount } from "@/lib/utils";
 
 export function UaeProfileCard({
   employee,
@@ -21,6 +23,7 @@ export function UaeProfileCard({
     uae_profile_history?: UaeEmployeeProfile[];
   };
 }) {
+  usePayrollLanguage();
   const qc = useQueryClient();
   const [draft, setDraft] = useState<UaeEmployeeProfile | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,9 +50,9 @@ export function UaeProfileCard({
         qc.invalidateQueries({ queryKey: ["global-employees-for-runs"] }),
       ]);
       setDraft(null);
-      toast.success("UAE payroll profile saved");
+      toast.success(payrollText("UAE payroll profile saved"));
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
     } finally {
       setSaving(false);
     }
@@ -58,7 +61,7 @@ export function UaeProfileCard({
     <Card>
       <CardContent className="space-y-4 p-6">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">UAE payroll profile</h3>
+          <h3 className="text-lg font-semibold">{payrollText("UAE payroll profile")}</h3>
           <Button
             variant="outline"
             onClick={() => {
@@ -70,43 +73,48 @@ export function UaeProfileCard({
               );
             }}
           >
-            {profile ? "Edit UAE profile" : "Configure UAE payroll"}
+            {profile ? payrollText("Edit UAE profile") : payrollText("Configure UAE payroll")}
           </Button>
         </div>
         {profile ? (
           <dl className="grid gap-4 text-sm sm:grid-cols-2">
             {[
               [
-                "Jurisdiction",
+                payrollText("Jurisdiction"),
                 UAE_JURISDICTIONS.find((item) => item.value === profile.jurisdiction)?.label,
               ],
-              ["Effective from", profile.effectiveFrom],
-              ["Nationality", profile.nationality],
-              ["Monthly basic", `AED ${filsToAed(profile.basicSalary)}`],
+              [payrollText("Effective from"), formatDate(profile.effectiveFrom)],
+              [payrollText("Nationality"), profile.nationality],
+              [payrollText("Monthly basic"), formatAedAmount(profile.basicSalary)],
               [
-                "Monthly allowances",
-                `AED ${filsToAed(profile.allowances.reduce((sum, row) => sum + row.amount, 0))}`,
+                payrollText("Monthly allowances"),
+                formatAedAmount(profile.allowances.reduce((sum, row) => sum + row.amount, 0)),
               ],
-              ["Pension scheme", profile.pension?.scheme?.replaceAll("_", " ") || "None"],
+              [payrollText("Pension scheme"), payrollEnum(profile.pension?.scheme || "none")],
               [
-                "Registered pension salary",
+                payrollText("Registered pension salary"),
                 profile.pension?.contributionSalary == null
-                  ? "Not registered"
-                  : `AED ${filsToAed(profile.pension.contributionSalary)} (${profile.pension.salaryYear || "year missing"})`,
+                  ? payrollText("Not registered")
+                  : `${formatAedAmount(profile.pension.contributionSalary)} (${profile.pension.salaryYear || payrollText("year missing")})`,
               ],
-              ["ILOE", profile.iloe.mode.replaceAll("_", " ")],
-              ["Savings scheme", profile.savings.scheme.replaceAll("_", " ")],
-              ["Employer health insurance", `AED ${filsToAed(profile.healthInsuranceEmployer)}`],
+              [payrollText("ILOE"), payrollEnum(profile.iloe.mode)],
+              [payrollText("Savings scheme"), payrollEnum(profile.savings.scheme)],
               [
-                "WPS employee ID",
+                payrollText("Employer health insurance"),
+                formatAedAmount(profile.healthInsuranceEmployer),
+              ],
+              [
+                payrollText("WPS employee ID"),
                 profile.wps.employeeId ||
-                  (profile.wps.exemption ? "Documented exemption" : "Not configured"),
+                  (profile.wps.exemption
+                    ? payrollText("Documented exemption")
+                    : payrollText("Not configured")),
               ],
               [
-                "WPS account",
+                payrollText("WPS account"),
                 profile.wps.accountNumber
                   ? `••••${profile.wps.accountNumber.slice(-4)}`
-                  : "Not configured",
+                  : payrollText("Not configured"),
               ],
             ].map(([label, value]) => (
               <div key={label}>
@@ -117,20 +125,26 @@ export function UaeProfileCard({
           </dl>
         ) : (
           <p role="status" className="rounded bg-amber-50 p-3 text-sm text-amber-900">
-            Needs configuration. Add jurisdiction, salary, pension and benefit details before
-            running UAE payroll.
+            {payrollText(
+              "Needs configuration. Add jurisdiction, salary, pension and benefit details before running UAE payroll.",
+            )}
           </p>
         )}
         {!!employee.uae_profile_history?.length && (
           <details>
             <summary className="cursor-pointer text-sm font-medium">
-              Profile history ({employee.uae_profile_history.length})
+              {payrollText("Profile history ({{value0}})", {
+                value0: employee.uae_profile_history.length,
+              })}
             </summary>
             <ul className="mt-2 space-y-2 text-sm">
               {employee.uae_profile_history.map((version, index) => (
                 <li key={`${version.effectiveFrom}-${index}`}>
-                  {version.effectiveFrom} · {version.jurisdiction.toUpperCase()} · Basic AED{" "}
-                  {filsToAed(version.basicSalary)}
+                  {payrollText("{{value0}} · {{value1}} · Basic AED {{value2}}", {
+                    value0: version.effectiveFrom,
+                    value1: version.jurisdiction.toUpperCase(),
+                    value2: filsToAed(version.basicSalary),
+                  })}
                 </li>
               ))}
             </ul>
@@ -139,7 +153,7 @@ export function UaeProfileCard({
         <Modal
           open={!!draft}
           onClose={() => !saving && setDraft(null)}
-          title="UAE payroll profile"
+          title={payrollText("UAE payroll profile")}
           className="max-w-3xl"
         >
           {draft && (
@@ -150,10 +164,10 @@ export function UaeProfileCard({
           )}
           <div className="mt-5 flex justify-end gap-2">
             <Button variant="outline" disabled={saving} onClick={() => setDraft(null)}>
-              Cancel
+              {payrollText("Cancel")}
             </Button>
             <Button disabled={saving} onClick={save}>
-              {saving ? "Saving…" : "Save profile"}
+              {saving ? payrollText("Saving…") : payrollText("Save profile")}
             </Button>
           </div>
         </Modal>

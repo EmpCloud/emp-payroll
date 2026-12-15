@@ -1,9 +1,17 @@
+import {
+  payrollUaeError,
+  payrollEnum,
+  payrollText,
+  usePayrollLanguage,
+  payrollLocale,
+} from "@/lib/payroll-copy";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/SelectField";
-import { filsToAed, saveUaeDownload, uaeRequestError } from "@/lib/uae-payroll";
+import { saveUaeDownload } from "@/lib/uae-payroll";
+import { formatAedAmount } from "@/lib/utils";
 import toast from "react-hot-toast";
 
 export interface MyUaePayslip {
@@ -16,13 +24,14 @@ export interface MyUaePayslip {
   paymentStatus: string;
 }
 export function MyUaePayslips({ payslips }: { payslips: MyUaePayslip[] }) {
+  usePayrollLanguage();
   const [year, setYear] = useState("");
   const [downloading, setDownloading] = useState<string | null>(null);
   const years = [...new Set(payslips.map((item) => item.year))].sort((a, b) => b - a);
   const download = async (payslip: MyUaePayslip, print: boolean) => {
     const preview = print ? window.open("", "_blank") : null;
     if (print && !preview) {
-      toast.error("Allow pop-ups to view and print, or use Download payslip.");
+      toast.error(payrollText("Allow pop-ups to view and print, or use Download payslip."));
       return;
     }
     if (preview) preview.opener = null;
@@ -39,20 +48,20 @@ export function MyUaePayslips({ payslips }: { payslips: MyUaePayslip[] }) {
       } else saveUaeDownload(html, `uae-payslip-${payslip.year}-${payslip.month}.html`);
     } catch (error) {
       preview?.close();
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
     } finally {
       setDownloading(null);
     }
   };
   if (!payslips.length) return null;
   return (
-    <section aria-label="UAE payslips" className="space-y-3">
+    <section aria-label={payrollText("UAE payslips")} className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">UAE payslips</h2>
+        <h2 className="font-semibold">{payrollText("UAE payslips")}</h2>
         <SelectField
-          aria-label="UAE payslip calendar year"
+          aria-label={payrollText("UAE payslip calendar year")}
           options={[
-            { value: "", label: "All calendar years" },
+            { value: "", label: payrollText("All calendar years") },
             ...years.map((item) => ({ value: String(item), label: String(item) })),
           ]}
           value={year}
@@ -66,13 +75,18 @@ export function MyUaePayslips({ payslips }: { payslips: MyUaePayslip[] }) {
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
                 <h3 className="font-medium">
-                  {new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(
-                    new Date(payslip.year, payslip.month - 1, 1),
-                  )}
+                  {new Intl.DateTimeFormat(payrollLocale(), {
+                    month: "long",
+                    year: "numeric",
+                  }).format(new Date(payslip.year, payslip.month - 1, 1))}
                 </h3>
                 <p className="text-sm">
-                  Net AED {filsToAed(payslip.netSalary)} ·{" "}
-                  {payslip.paymentStatus || "Awaiting payment evidence"}
+                  {payrollText("Net {{value0}} · {{value1}}", {
+                    value0: formatAedAmount(payslip.netSalary),
+                    value1: payslip.paymentStatus
+                      ? payrollEnum(payslip.paymentStatus)
+                      : payrollText("Awaiting payment evidence"),
+                  })}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -82,7 +96,7 @@ export function MyUaePayslips({ payslips }: { payslips: MyUaePayslip[] }) {
                   disabled={!!downloading}
                   onClick={() => download(payslip, false)}
                 >
-                  Download payslip
+                  {payrollText("Download payslip")}
                 </Button>
                 <Button
                   size="sm"
@@ -90,7 +104,7 @@ export function MyUaePayslips({ payslips }: { payslips: MyUaePayslip[] }) {
                   disabled={!!downloading}
                   onClick={() => download(payslip, true)}
                 >
-                  View / print
+                  {payrollText("View / print")}
                 </Button>
               </div>
             </CardContent>

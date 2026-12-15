@@ -1,3 +1,10 @@
+import {
+  payrollText,
+  usePayrollLanguage,
+  payrollLocale,
+  payrollEnum,
+  payrollError,
+} from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
@@ -72,7 +79,9 @@ function tenureSince(from?: string): string {
   if (months < 0) months = 0;
   const y = Math.floor(months / 12);
   const m = months % 12;
-  return y <= 0 ? `${m}m` : `${y}y ${m}m`;
+  return y <= 0
+    ? payrollText("{{value0}} months", { value0: m })
+    : payrollText("{{value0}} years, {{value1}} months", { value0: y, value1: m });
 }
 
 /** Coloured icon chip for card titles (matches the Dashboard/Payslip look). */
@@ -99,6 +108,7 @@ function DetailRow({
   value: React.ReactNode;
   mono?: boolean;
 }) {
+  usePayrollLanguage();
   return (
     <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
       <dt className="shrink-0 text-gray-500">{label}</dt>
@@ -117,6 +127,7 @@ function DetailRow({
 
 /** Icon-bubble empty state used by the payslips/documents/notes sections. */
 function EmptyBlock({ icon: Icon, text }: { icon: any; text: string }) {
+  usePayrollLanguage();
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
       <div className="rounded-full bg-gray-50 p-3">
@@ -129,6 +140,7 @@ function EmptyBlock({ icon: Icon, text }: { icon: any; text: string }) {
 
 /** Contact chip (email / phone / joined) for the profile header. */
 function ContactChip({ icon: Icon, text, href }: { icon: any; text: string; href?: string }) {
+  usePayrollLanguage();
   const base =
     "inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-600";
   const inner = (
@@ -150,6 +162,7 @@ function ContactChip({ icon: Icon, text, href }: { icon: any; text: string; href
 }
 
 export function EmployeeDetailPage() {
+  usePayrollLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -175,10 +188,10 @@ export function EmployeeDetailPage() {
     try {
       await apiDelete(`/salary-structures/employee/${id}/salary/${deleteSalaryId}`);
       await qc.invalidateQueries({ queryKey: ["salary-history", id] });
-      toast.success("Salary revision deleted");
+      toast.success(payrollText("Salary revision deleted"));
       setDeleteSalaryId(null);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Failed to delete salary revision");
+      toast.error(payrollError(err, payrollText("Failed to delete salary revision")));
     } finally {
       setDeletingSalary(false);
     }
@@ -223,9 +236,9 @@ export function EmployeeDetailPage() {
         <div className="rounded-full bg-gray-50 p-4">
           <UserPlus className="h-7 w-7 text-gray-300" />
         </div>
-        <p className="text-sm text-gray-500">Employee not found.</p>
+        <p className="text-sm text-gray-500">{payrollText("Employee not found.")}</p>
         <Button variant="outline" size="sm" onClick={() => navigate("/employees")}>
-          <ArrowLeft className="h-4 w-4" /> Back to Employees
+          <ArrowLeft className="h-4 w-4" /> {payrollText("Back to Employees")}
         </Button>
       </div>
     );
@@ -243,7 +256,7 @@ export function EmployeeDetailPage() {
   );
   const latestPayslip = sortedPayslips[0];
   const latestPayslipMonth = latestPayslip
-    ? new Date(latestPayslip.year, latestPayslip.month - 1).toLocaleString("en-IN", {
+    ? new Date(latestPayslip.year, latestPayslip.month - 1).toLocaleString(payrollLocale(), {
         month: "short",
         year: "numeric",
       })
@@ -251,16 +264,16 @@ export function EmployeeDetailPage() {
   // Profile-completion indicator — % of key onboarding fields populated, plus
   // the list of what's still missing so HR knows exactly what to backfill.
   const completionItems = [
-    { label: "Email", done: !!emp.email },
-    { label: "Phone", done: !!emp.phone },
-    { label: "Designation", done: !!emp.designation },
-    { label: "Department", done: !!emp.department },
-    { label: "Joining date", done: !!emp.date_of_joining },
-    { label: "Employee code", done: !!emp.employee_code },
-    { label: "Bank account", done: !!bankDetails.accountNumber },
+    { label: payrollText("Email"), done: !!emp.email },
+    { label: payrollText("Phone"), done: !!emp.phone },
+    { label: payrollText("Designation"), done: !!emp.designation },
+    { label: payrollText("Department"), done: !!emp.department },
+    { label: payrollText("Joining date"), done: !!emp.date_of_joining },
+    { label: payrollText("Employee code"), done: !!emp.employee_code },
+    { label: payrollText("Bank account"), done: !!bankDetails.accountNumber },
     { label: "IFSC", done: !!bankDetails.ifscCode },
     { label: "PAN", done: !!(taxInfo.pan || taxInfo.panNumber || emp.pan) },
-    { label: "Salary", done: !!salaryRes?.data },
+    { label: payrollText("Salary"), done: !!salaryRes?.data },
   ];
   const completionPct = Math.round(
     (completionItems.filter((i) => i.done).length / completionItems.length) * 100,
@@ -336,11 +349,11 @@ export function EmployeeDetailPage() {
         department: fd.get("department") as string,
         designation: fd.get("designation") as string,
       });
-      toast.success("Employee updated");
+      toast.success(payrollText("Employee updated"));
       setEditOpen(false);
       qc.invalidateQueries({ queryKey: ["employee", id] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Update failed");
+      toast.error(payrollError(err, payrollText("Update failed")));
     }
   }
 
@@ -350,7 +363,7 @@ export function EmployeeDetailPage() {
         onClick={() => navigate("/employees")}
         className="focus-visible:ring-brand-500 -mb-2 inline-flex items-center gap-1.5 rounded text-sm text-gray-500 transition-colors hover:text-gray-700 focus:outline-none focus-visible:ring-2"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Employees
+        <ArrowLeft className="h-4 w-4" /> {payrollText("Back to Employees")}
       </button>
 
       {/* Profile header — the page's single identity block / h1 hero. */}
@@ -365,7 +378,7 @@ export function EmployeeDetailPage() {
                   {emp.first_name} {emp.last_name}
                 </h1>
                 <Badge variant={emp.is_active ? "active" : "inactive"}>
-                  {emp.is_active ? "Active" : "Inactive"}
+                  {emp.is_active ? payrollText("Active") : payrollText("Inactive")}
                 </Badge>
                 {emp.employee_code && (
                   <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-500">
@@ -390,7 +403,9 @@ export function EmployeeDetailPage() {
               {/* Profile completion */}
               <div className="mt-5 max-w-md">
                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-500">Profile completion</span>
+                  <span className="font-medium text-gray-500">
+                    {payrollText("Profile completion")}
+                  </span>
                   <span className="font-semibold tabular-nums text-gray-700">{completionPct}%</span>
                 </div>
                 <div
@@ -399,7 +414,7 @@ export function EmployeeDetailPage() {
                   aria-valuenow={completionPct}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label="Profile completion"
+                  aria-label={payrollText("Profile completion")}
                 >
                   <div
                     className={cn(
@@ -415,8 +430,13 @@ export function EmployeeDetailPage() {
                 </div>
                 {missingFields.length > 0 && (
                   <p className="mt-1.5 text-[11px] text-gray-400">
-                    Missing: {missingFields.slice(0, 4).join(", ")}
-                    {missingFields.length > 4 ? `, +${missingFields.length - 4} more` : ""}
+                    {payrollText("Missing: {{value0}}{{value1}}", {
+                      value0: missingFields.slice(0, 4).join(", "),
+                      value1:
+                        missingFields.length > 4
+                          ? payrollText(", +{{count}} more", { count: missingFields.length - 4 })
+                          : "",
+                    })}
                   </p>
                 )}
               </div>
@@ -427,7 +447,7 @@ export function EmployeeDetailPage() {
               onClick={() => setEditOpen(true)}
               className="shrink-0"
             >
-              <Pencil className="h-4 w-4" /> Edit
+              <Pencil className="h-4 w-4" /> {payrollText("Edit")}
             </Button>
           </div>
         </CardContent>
@@ -436,36 +456,40 @@ export function EmployeeDetailPage() {
       {/* Key figures — at-a-glance summary of the most-referenced numbers. */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Annual CTC"
+          title={payrollText("Annual CTC")}
           value={salary ? formatCurrency(salary.ctc) : "—"}
-          subtitle={salary ? "Cost to company" : "Not assigned"}
+          subtitle={salary ? payrollText("Cost to company") : payrollText("Not assigned")}
           icon={Wallet}
           accentClassName="bg-emerald-50 text-emerald-600"
         />
         <StatCard
-          title="Annual Gross"
+          title={payrollText("Annual Gross")}
           value={salary && !cardCtcError ? formatCurrency(annualGrossPreview) : "—"}
           subtitle={
             cardCtcError
-              ? "Review CTC allocation"
+              ? payrollText("Review CTC allocation")
               : salary
-                ? "Estimated before deductions"
-                : "Not assigned"
+                ? payrollText("Estimated before deductions")
+                : payrollText("Not assigned")
           }
           icon={Banknote}
           accentClassName="bg-sky-50 text-sky-600"
         />
         <StatCard
-          title="Latest Net Pay"
+          title={payrollText("Latest Net Pay")}
           value={latestPayslip ? formatCurrency(latestPayslip.net_pay) : "—"}
-          subtitle={latestPayslipMonth || "No payslips yet"}
+          subtitle={latestPayslipMonth || payrollText("No payslips yet")}
           icon={CreditCard}
           accentClassName="bg-brand-50 text-brand-600"
         />
         <StatCard
-          title="Tenure"
+          title={payrollText("Tenure")}
           value={tenureSince(emp.date_of_joining)}
-          subtitle={emp.date_of_joining ? `Since ${formatDate(emp.date_of_joining)}` : "—"}
+          subtitle={
+            emp.date_of_joining
+              ? payrollText("Since {{date}}", { date: formatDate(emp.date_of_joining) })
+              : "—"
+          }
           icon={Calendar}
           accentClassName="bg-amber-50 text-amber-600"
         />
@@ -479,10 +503,11 @@ export function EmployeeDetailPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
-                <SectionIcon icon={Building2} /> Salary Details
+                <SectionIcon icon={Building2} /> {payrollText("Salary Details")}
               </CardTitle>
               <Button variant="outline" size="sm" onClick={() => setSalaryOpen(true)}>
-                <Wallet className="h-4 w-4" /> {salary ? "Revise" : "Assign"}
+                <Wallet className="h-4 w-4" />{" "}
+                {salary ? payrollText("Revise") : payrollText("Assign")}
               </Button>
             </div>
           </CardHeader>
@@ -491,28 +516,28 @@ export function EmployeeDetailPage() {
               {[
                 // Annual CTC / Gross are shown in the hero KPI row above; this
                 // card focuses on the monthly breakdown to avoid repeating them.
-                ["Monthly Basic", monthlyBasic ? formatCurrency(monthlyBasic) : "—"],
-                ["HRA", monthlyHRA ? formatCurrency(monthlyHRA) : "—"],
+                [payrollText("Monthly Basic"), monthlyBasic ? formatCurrency(monthlyBasic) : "—"],
+                [payrollText("HRA"), monthlyHRA ? formatCurrency(monthlyHRA) : "—"],
                 // #365 — Show the cap-aware EPF figure HR sees on the
                 // payslip and the Assign Salary preview, instead of the
                 // raw 12%-of-basic value (which read as "broken" when an
                 // org had pf_max_employee_contribution set).
                 [
-                  "Monthly EPF (Employee)",
+                  payrollText("Monthly EPF (Employee)"),
                   _pfOptedOut
-                    ? "Not covered"
+                    ? payrollText("Not covered")
                     : monthlyEPFForCard > 0
                       ? formatCurrency(monthlyEPFForCard)
                       : "—",
                 ],
-                ["Monthly VPF (Employee)", formatCurrency(cardPF.employeeVPF)],
-                ["Employee Code", emp.employee_code || "—"],
+                [payrollText("Monthly VPF (Employee)"), formatCurrency(cardPF.employeeVPF)],
+                [payrollText("Employee Code"), emp.employee_code || "—"],
               ].map(([label, value]) => (
                 <DetailRow
                   key={label}
                   label={label}
                   value={value}
-                  mono={label === "Employee Code"}
+                  mono={label === payrollText("Employee Code")}
                 />
               ))}
             </dl>
@@ -532,13 +557,14 @@ export function EmployeeDetailPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
-              <SectionIcon icon={CreditCard} className="bg-sky-50 text-sky-600" /> Bank Details
+              <SectionIcon icon={CreditCard} className="bg-sky-50 text-sky-600" />{" "}
+              {payrollText("Bank Details")}
             </CardTitle>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setBankOpen(true)}
-              aria-label="Edit bank details"
+              aria-label={payrollText("Edit bank details")}
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
@@ -546,16 +572,18 @@ export function EmployeeDetailPage() {
           <CardContent>
             <dl className="divide-y divide-gray-100">
               {[
-                ["Bank Name", bankDetails.bankName || "—"],
-                ["Account Number", bankDetails.accountNumber || "—"],
-                ["IFSC Code", bankDetails.ifscCode || "—"],
-                ["Account Type", bankDetails.accountType || "Savings"],
+                [payrollText("Bank Name"), bankDetails.bankName || "—"],
+                [payrollText("Account Number"), bankDetails.accountNumber || "—"],
+                [payrollText("IFSC Code"), bankDetails.ifscCode || "—"],
+                [payrollText("Account Type"), bankDetails.accountType || "Savings"],
               ].map(([label, value]) => (
                 <DetailRow
                   key={label}
                   label={label}
                   value={value}
-                  mono={label === "Account Number" || label === "IFSC Code"}
+                  mono={
+                    label === payrollText("Account Number") || label === payrollText("IFSC Code")
+                  }
                 />
               ))}
             </dl>
@@ -565,13 +593,14 @@ export function EmployeeDetailPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
-              <SectionIcon icon={Shield} className="bg-amber-50 text-amber-600" /> Statutory
+              <SectionIcon icon={Shield} className="bg-amber-50 text-amber-600" />{" "}
+              {payrollText("Statutory")}
             </CardTitle>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setStatutoryOpen(true)}
-              aria-label="Edit statutory details"
+              aria-label={payrollText("Edit statutory details")}
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
@@ -579,41 +608,70 @@ export function EmployeeDetailPage() {
           <CardContent className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 md:grid-cols-3">
             {[
               {
-                heading: "Tax",
+                heading: payrollText("Tax"),
                 rows: [
-                  ["Tax Regime", taxInfo.regime === "old" ? "Old Regime" : "New Regime"],
-                  ["PAN", taxInfo.pan || "—"],
-                  ["Deduct TDS", taxInfo.deductTDS === false ? "No" : "Yes"],
-                  ["Deduct PT", taxInfo.deductPT === false ? "No" : "Yes"],
-                  ["State (PT override)", taxInfo.state || "Use org default"],
+                  [
+                    payrollText("Tax Regime"),
+                    taxInfo.regime === "old" ? "Old Regime" : "New Regime",
+                  ],
+                  [payrollText("PAN"), taxInfo.pan || "—"],
+                  [
+                    payrollText("Deduct TDS"),
+                    taxInfo.deductTDS === false ? payrollText("No") : payrollText("Yes"),
+                  ],
+                  [
+                    payrollText("Deduct PT"),
+                    taxInfo.deductPT === false ? payrollText("No") : payrollText("Yes"),
+                  ],
+                  [payrollText("State (PT override)"), taxInfo.state || "Use org default"],
                 ],
               },
               {
-                heading: "Provident Fund",
+                heading: payrollText("Provident Fund"),
                 rows: [
-                  ["UAN", taxInfo.uan || "—"],
-                  ["PF Number", pfDetails.pfNumber || "—"],
-                  ["PF Rate", `${pfDetails.contributionRate || 12}%`],
+                  [payrollText("UAN"), taxInfo.uan || "—"],
+                  [payrollText("PF Number"), pfDetails.pfNumber || "—"],
+                  [payrollText("PF Rate"), `${pfDetails.contributionRate || 12}%`],
                   [
-                    "Recorded PF exclusion",
-                    pfDetails.isOptedOut || pfDetails.exclusionReason ? "Yes" : "No",
+                    payrollText("Recorded PF exclusion"),
+                    pfDetails.isOptedOut || pfDetails.exclusionReason
+                      ? payrollText("Yes")
+                      : payrollText("No"),
                   ],
-                  ["Current PF coverage", cardPF.isCovered ? "Covered" : "Not covered"],
-                  ["PF exclusion reason", pfDetails.exclusionReason || "Not recorded"],
                   [
-                    "Recorded EPS membership",
+                    payrollText("Current PF coverage"),
+                    cardPF.isCovered ? "Covered" : payrollText("Not covered"),
+                  ],
+                  [
+                    payrollText("PF exclusion reason"),
+                    pfDetails.exclusionReason || payrollText("Not recorded"),
+                  ],
+                  [
+                    payrollText("Recorded EPS membership"),
                     pfDetails.isEpsMember == null
                       ? "Existing rules"
                       : pfDetails.isEpsMember
                         ? "Member"
                         : "Excluded",
                   ],
-                  ["Current EPS coverage", cardPF.isEpsMember ? "Covered" : "Not covered"],
-                  ["EPS exclusion reason", pfDetails.epsExclusionReason || "Not recorded"],
-                  ["PF membership start", pfDetails.pfMembershipDate || "Not recorded"],
-                  ["EPS membership start", pfDetails.epsMembershipDate || "Not recorded"],
                   [
-                    "PF eligibility review wages",
+                    payrollText("Current EPS coverage"),
+                    cardPF.isEpsMember ? "Covered" : payrollText("Not covered"),
+                  ],
+                  [
+                    payrollText("EPS exclusion reason"),
+                    pfDetails.epsExclusionReason || payrollText("Not recorded"),
+                  ],
+                  [
+                    payrollText("PF membership start"),
+                    pfDetails.pfMembershipDate || payrollText("Not recorded"),
+                  ],
+                  [
+                    payrollText("EPS membership start"),
+                    pfDetails.epsMembershipDate || payrollText("Not recorded"),
+                  ],
+                  [
+                    payrollText("PF eligibility review wages"),
                     pfDetails.membershipWages == null
                       ? "Not recorded"
                       : formatCurrency(pfDetails.membershipWages),
@@ -623,8 +681,11 @@ export function EmployeeDetailPage() {
               {
                 heading: "ESI",
                 rows: [
-                  ["ESI Eligible", esiDetails.isEligible === false ? "No" : "Yes"],
-                  ["ESI Number", esiDetails.esiNumber || "—"],
+                  [
+                    payrollText("ESI Eligible"),
+                    esiDetails.isEligible === false ? payrollText("No") : payrollText("Yes"),
+                  ],
+                  [payrollText("ESI Number"), esiDetails.esiNumber || "—"],
                 ],
               },
             ].map((group) => (
@@ -642,7 +703,7 @@ export function EmployeeDetailPage() {
                         label === "PAN" ||
                         label === "UAN" ||
                         label === "PF Number" ||
-                        label === "ESI Number"
+                        label === payrollText("ESI Number")
                       }
                     />
                   ))}
@@ -674,7 +735,7 @@ export function EmployeeDetailPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <SectionIcon icon={TrendingUp} className="bg-emerald-50 text-emerald-600" />
-                    YTD Summary
+                    {payrollText("YTD Summary")}
                     <span className="text-sm font-normal text-gray-400">
                       FY {fyStart}–{fyStart + 1}
                     </span>
@@ -683,26 +744,26 @@ export function EmployeeDetailPage() {
                 <CardContent>
                   <div className="grid grid-cols-3 divide-x divide-gray-100 text-center">
                     <div className="px-2">
-                      <p className="text-xs text-gray-500">Gross Earnings</p>
+                      <p className="text-xs text-gray-500">{payrollText("Gross Earnings")}</p>
                       <p className="mt-1 text-lg font-bold tabular-nums text-gray-900">
                         {formatCurrency(ytdGross)}
                       </p>
                     </div>
                     <div className="px-2">
-                      <p className="text-xs text-gray-500">Total Deductions</p>
+                      <p className="text-xs text-gray-500">{payrollText("Total Deductions")}</p>
                       <p className="mt-1 text-lg font-bold tabular-nums text-rose-600">
                         {formatCurrency(ytdDed)}
                       </p>
                     </div>
                     <div className="px-2">
-                      <p className="text-xs text-gray-500">Net Pay</p>
+                      <p className="text-xs text-gray-500">{payrollText("Net Pay")}</p>
                       <p className="text-brand-700 mt-1 text-lg font-bold tabular-nums">
                         {formatCurrency(ytdNet)}
                       </p>
                     </div>
                   </div>
                   <p className="mt-3 text-center text-xs text-gray-400">
-                    {fyPayslips.length} payslips processed
+                    {payrollText("{{value0}} payslips processed", { value0: fyPayslips.length })}
                   </p>
                 </CardContent>
               </Card>
@@ -712,17 +773,17 @@ export function EmployeeDetailPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
-              <SectionIcon icon={CreditCard} /> Recent Payslips
+              <SectionIcon icon={CreditCard} /> {payrollText("Recent Payslips")}
             </CardTitle>
             {sortedPayslips.length > 0 && (
               <Button variant="ghost" size="sm" onClick={() => navigate("/payslips")}>
-                View all
+                {payrollText("View all")}
               </Button>
             )}
           </CardHeader>
           <CardContent>
             {sortedPayslips.length === 0 ? (
-              <EmptyBlock icon={CreditCard} text="No payslips yet" />
+              <EmptyBlock icon={CreditCard} text={payrollText("No payslips yet")} />
             ) : (
               <div className="space-y-2">
                 {sortedPayslips.slice(0, 6).map((p: any) => (
@@ -736,17 +797,17 @@ export function EmployeeDetailPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-gray-900">
-                          {new Date(p.year, p.month - 1).toLocaleString("en-IN", {
+                          {new Date(p.year, p.month - 1).toLocaleString(payrollLocale(), {
                             month: "long",
                             year: "numeric",
                           })}
                         </p>
                         <p className="text-xs tabular-nums text-gray-500">
-                          Net {formatCurrency(p.net_pay)}
+                          {payrollText("Net {{value0}}", { value0: formatCurrency(p.net_pay) })}
                         </p>
                       </div>
                     </div>
-                    <Badge variant={p.status}>{p.status}</Badge>
+                    <Badge variant={payrollEnum(p.status)}>{payrollEnum(p.status)}</Badge>
                   </div>
                 ))}
               </div>
@@ -760,7 +821,7 @@ export function EmployeeDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <SectionIcon icon={History} /> Salary History
+              <SectionIcon icon={History} /> {payrollText("Salary History")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -769,22 +830,22 @@ export function EmployeeDetailPage() {
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-400">
                     <th scope="col" className="px-6 py-3 font-semibold">
-                      Effective From
+                      {payrollText("Effective From")}
                     </th>
                     <th scope="col" className="px-6 py-3 font-semibold">
-                      Structure
+                      {payrollText("Structure")}
                     </th>
                     <th scope="col" className="px-6 py-3 text-right font-semibold">
                       CTC
                     </th>
                     <th scope="col" className="px-6 py-3 text-right font-semibold">
-                      Gross
+                      {payrollText("Gross")}
                     </th>
                     <th scope="col" className="px-6 py-3 font-semibold">
-                      Status
+                      {payrollText("Status")}
                     </th>
                     <th scope="col" className="px-6 py-3 text-right font-semibold">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{payrollText("Actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -809,7 +870,7 @@ export function EmployeeDetailPage() {
                       </td>
                       <td className="px-6 py-3">
                         <Badge variant={h.is_active ? "active" : "inactive"}>
-                          {h.is_active ? "Current" : "Previous"}
+                          {h.is_active ? payrollText("Current") : payrollText("Previous")}
                         </Badge>
                       </td>
                       <td className="px-6 py-3 text-right">
@@ -819,8 +880,8 @@ export function EmployeeDetailPage() {
                           <button
                             onClick={() => setDeleteSalaryId(h.id)}
                             className="focus-visible:ring-brand-500 rounded p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2"
-                            title="Delete this salary revision"
-                            aria-label="Delete this salary revision"
+                            title={payrollText("Delete this salary revision")}
+                            aria-label={payrollText("Delete this salary revision")}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -841,8 +902,10 @@ export function EmployeeDetailPage() {
         onClose={() => {
           if (!deletingSalary) setDeleteSalaryId(null);
         }}
-        title="Delete salary revision?"
-        description="This permanently removes this past salary record from the history. Already-computed payslips are not affected. This cannot be undone."
+        title={payrollText("Delete salary revision?")}
+        description={payrollText(
+          "This permanently removes this past salary record from the history. Already-computed payslips are not affected. This cannot be undone.",
+        )}
         className="max-w-md"
       >
         <div className="flex justify-end gap-3">
@@ -851,10 +914,10 @@ export function EmployeeDetailPage() {
             onClick={() => setDeleteSalaryId(null)}
             disabled={deletingSalary}
           >
-            Cancel
+            {payrollText("Cancel")}
           </Button>
           <Button variant="danger" onClick={confirmDeleteSalary} loading={deletingSalary}>
-            Delete
+            {payrollText("Delete")}
           </Button>
         </div>
       </Modal>
@@ -864,8 +927,8 @@ export function EmployeeDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <SectionIcon icon={Banknote} className="bg-orange-50 text-orange-600" /> Loans &
-              Advances
+              <SectionIcon icon={Banknote} className="bg-orange-50 text-orange-600" />{" "}
+              {payrollText("Loans & Advances")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -885,22 +948,26 @@ export function EmployeeDetailPage() {
                           {loan.description}
                         </p>
                         <p className="mt-0.5 text-xs capitalize text-gray-500">
-                          {String(loan.type).replace(/_/g, " ")} &middot; EMI{" "}
-                          <span className="tabular-nums">{formatCurrency(loan.emi_amount)}</span>/mo
+                          {payrollEnum(loan.type)} {payrollText("· EMI")}{" "}
+                          <span className="tabular-nums">{formatCurrency(loan.emi_amount)}</span>
+                          {payrollText(" / month")}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-semibold tabular-nums text-orange-600">
                           {formatCurrency(loan.outstanding_amount)}
                         </p>
-                        <p className="text-[11px] text-gray-400">outstanding</p>
+                        <p className="text-[11px] text-gray-400">{payrollText("outstanding")}</p>
                       </div>
                     </div>
                     <div className="mt-3">
                       <div className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
-                        <span className="capitalize">{loan.status}</span>
+                        <span className="capitalize">{payrollEnum(loan.status)}</span>
                         <span className="tabular-nums">
-                          {paid}/{total} installments
+                          {payrollText("{{value0}}/{{value1}} installments", {
+                            value0: paid,
+                            value1: total,
+                          })}
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
@@ -936,7 +1003,7 @@ export function EmployeeDetailPage() {
       <Modal
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Edit Employee"
+        title={payrollText("Edit Employee")}
         className="max-w-lg"
       >
         <form onSubmit={handleEdit} className="space-y-4">
@@ -944,32 +1011,40 @@ export function EmployeeDetailPage() {
             <Input
               id="firstName"
               name="firstName"
-              label="First Name"
+              label={payrollText("First Name")}
               defaultValue={emp.first_name}
               required
             />
             <Input
               id="lastName"
               name="lastName"
-              label="Last Name"
+              label={payrollText("Last Name")}
               defaultValue={emp.last_name}
               required
             />
           </div>
-          <Input id="phone" name="phone" label="Phone" defaultValue={emp.phone || ""} />
+          <Input
+            id="phone"
+            name="phone"
+            label={payrollText("Phone")}
+            defaultValue={emp.phone || ""}
+          />
           <div className="grid grid-cols-2 gap-4">
             {deptOptions.length > 0 ? (
               <SelectField
                 id="department"
                 name="department"
-                label="Department"
+                label={payrollText("Department")}
                 defaultValue={emp.department || ""}
                 options={[
-                  { value: "", label: "— Select department —" },
+                  { value: "", label: payrollText("— Select department —") },
                   ...(deptOptions.find((d: any) => d.value === emp.department)
                     ? deptOptions
                     : [
-                        { value: emp.department, label: `${emp.department} (current)` },
+                        {
+                          value: emp.department,
+                          label: payrollText("{{value0}} (current)", { value0: emp.department }),
+                        },
                         ...deptOptions,
                       ]),
                 ]}
@@ -979,7 +1054,7 @@ export function EmployeeDetailPage() {
               <Input
                 id="department"
                 name="department"
-                label="Department"
+                label={payrollText("Department")}
                 defaultValue={emp.department}
                 required
               />
@@ -987,17 +1062,17 @@ export function EmployeeDetailPage() {
             <Input
               id="designation"
               name="designation"
-              label="Designation"
+              label={payrollText("Designation")}
               defaultValue={emp.designation}
               required
             />
           </div>
           <div className="flex justify-end gap-3">
             <Button variant="outline" type="button" onClick={() => setEditOpen(false)}>
-              Cancel
+              {payrollText("Cancel")}
             </Button>
             <Button type="submit" loading={updateMutation.isPending}>
-              Save Changes
+              {payrollText("Save Changes")}
             </Button>
           </div>
         </form>
@@ -1007,7 +1082,7 @@ export function EmployeeDetailPage() {
       <Modal
         open={salaryOpen}
         onClose={() => setSalaryOpen(false)}
-        title={salary ? "Salary Revision" : "Assign Salary"}
+        title={salary ? payrollText("Salary Revision") : payrollText("Assign Salary")}
         className="max-w-lg"
       >
         <SalaryAssignForm
@@ -1044,11 +1119,13 @@ export function EmployeeDetailPage() {
             setSalaryAssigning(true);
             try {
               await apiPost("/salary-structures/assign", data);
-              toast.success(salary ? "Salary revised" : "Salary assigned");
+              toast.success(
+                salary ? payrollText("Salary revised") : payrollText("Salary assigned"),
+              );
               setSalaryOpen(false);
               qc.invalidateQueries({ queryKey: ["employee-salary", id] });
             } catch (err: any) {
-              toast.error(err.response?.data?.error?.message || "Failed");
+              toast.error(payrollError(err, payrollText("Failed")));
             } finally {
               setSalaryAssigning(false);
             }
@@ -1061,7 +1138,7 @@ export function EmployeeDetailPage() {
       <Modal
         open={bankOpen}
         onClose={() => setBankOpen(false)}
-        title="Edit Bank Details"
+        title={payrollText("Edit Bank Details")}
         className="max-w-lg"
       >
         <form
@@ -1073,7 +1150,7 @@ export function EmployeeDetailPage() {
             // Letters (incl. accented), spaces, and . , & -
             const BANK_NAME_REGEX = /^[\p{L}\s.,&-]+$/u;
             if (!BANK_NAME_REGEX.test(bankName)) {
-              toast.error("Bank name must only contain letters, spaces, and . , & -");
+              toast.error(payrollText("Bank name must only contain letters, spaces, and . , & -"));
               return;
             }
             // #354 — IFSC: 11 chars, uppercase, 5th char must be 0.
@@ -1092,7 +1169,9 @@ export function EmployeeDetailPage() {
             const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
             if (ifscCode && !IFSC_REGEX.test(ifscCode)) {
               toast.error(
-                "IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234).",
+                payrollText(
+                  "IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234).",
+                ),
               );
               return;
             }
@@ -1104,11 +1183,11 @@ export function EmployeeDetailPage() {
                 ifscCode,
                 accountType: fd.get("accountType") as string,
               });
-              toast.success("Bank details updated");
+              toast.success(payrollText("Bank details updated"));
               setBankOpen(false);
               qc.invalidateQueries({ queryKey: ["employee", id] });
             } catch (err: any) {
-              toast.error(err.response?.data?.error?.message || "Update failed");
+              toast.error(payrollError(err, payrollText("Update failed")));
             } finally {
               setBankSaving(false);
             }
@@ -1117,17 +1196,17 @@ export function EmployeeDetailPage() {
           <Input
             id="bankName"
             name="bankName"
-            label="Bank Name"
+            label={payrollText("Bank Name")}
             defaultValue={bankDetails.bankName || ""}
-            placeholder="e.g. HDFC Bank"
+            placeholder={payrollText("e.g. HDFC Bank")}
             pattern="^[A-Za-z\u00C0-\u024F\s.,&\-]+$"
-            title="Letters, spaces, and . , & - only (no numbers)"
+            title={payrollText("Letters, spaces, and . , & - only (no numbers)")}
             required
           />
           <Input
             id="accountNumber"
             name="accountNumber"
-            label="Account Number"
+            label={payrollText("Account Number")}
             defaultValue={bankDetails.accountNumber || ""}
             placeholder="e.g. 1234567890"
             required
@@ -1135,9 +1214,9 @@ export function EmployeeDetailPage() {
           <Input
             id="ifscCode"
             name="ifscCode"
-            label="IFSC Code"
+            label={payrollText("IFSC Code")}
             defaultValue={bankDetails.ifscCode || ""}
-            placeholder="e.g. HDFC0001234"
+            placeholder={payrollText("e.g. HDFC0001234")}
             // #374 — Three things were quietly breaking IFSC entry that #354
             // shipped:
             //   1. HTML5 `pattern` is implicitly anchored with ^(?:...)$, so
@@ -1157,7 +1236,9 @@ export function EmployeeDetailPage() {
             //      only validate the format when something is actually typed.
             pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"
             maxLength={11}
-            title="IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234)"
+            title={payrollText(
+              "IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234)",
+            )}
             // Use `input` via onInput to coerce uppercase BEFORE the browser
             // re-evaluates validity for the next keystroke. Preserve the
             // caret so the user doesn't get bounced to the end of the field
@@ -1178,20 +1259,20 @@ export function EmployeeDetailPage() {
           <SelectField
             id="accountType"
             name="accountType"
-            label="Account Type"
+            label={payrollText("Account Type")}
             defaultValue={bankDetails.accountType || "savings"}
             options={[
-              { value: "savings", label: "Savings" },
-              { value: "current", label: "Current" },
-              { value: "salary", label: "Salary Account" },
+              { value: "savings", label: payrollText("Savings") },
+              { value: "current", label: payrollText("Current") },
+              { value: "salary", label: payrollText("Salary Account") },
             ]}
           />
           <div className="flex justify-end gap-3">
             <Button variant="outline" type="button" onClick={() => setBankOpen(false)}>
-              Cancel
+              {payrollText("Cancel")}
             </Button>
             <Button type="submit" loading={bankSaving}>
-              Save Bank Details
+              {payrollText("Save Bank Details")}
             </Button>
           </div>
         </form>
@@ -1201,7 +1282,7 @@ export function EmployeeDetailPage() {
       <Modal
         open={statutoryOpen}
         onClose={() => setStatutoryOpen(false)}
-        title="Edit Statutory Details"
+        title={payrollText("Edit Statutory Details")}
         className="max-w-lg"
       >
         <form
@@ -1237,28 +1318,30 @@ export function EmployeeDetailPage() {
                   dispensary: fd.get("esiDispensary") as string,
                 }),
               ]);
-              toast.success("Statutory details updated");
+              toast.success(payrollText("Statutory details updated"));
               setStatutoryOpen(false);
               qc.invalidateQueries({ queryKey: ["employee", id] });
             } catch (err: any) {
-              toast.error(err.response?.data?.error?.message || "Update failed");
+              toast.error(payrollError(err, payrollText("Update failed")));
             } finally {
               setStatutorySaving(false);
             }
           }}
         >
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-gray-700">Tax</h3>
+            <h3 className="mb-2 text-sm font-semibold text-gray-700">{payrollText("Tax")}</h3>
             <div className="grid grid-cols-2 gap-3">
               <Input
                 id="pan"
                 name="pan"
                 label="PAN"
                 defaultValue={taxInfo.pan || ""}
-                placeholder="ABCDE1234F"
+                placeholder={payrollText("ABCDE1234F")}
                 maxLength={10}
                 pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}"
-                title="PAN must be 10 characters: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)"
+                title={payrollText(
+                  "PAN must be 10 characters: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)",
+                )}
                 onChange={(e) => {
                   e.currentTarget.value = e.currentTarget.value.toUpperCase();
                 }}
@@ -1266,59 +1349,61 @@ export function EmployeeDetailPage() {
               <SelectField
                 id="regime"
                 name="regime"
-                label="Tax Regime"
+                label={payrollText("Tax Regime")}
                 defaultValue={taxInfo.regime || "new"}
                 options={[
-                  { value: "new", label: "New Regime (Default)" },
-                  { value: "old", label: "Old Regime" },
+                  { value: "new", label: payrollText("New Regime (Default)") },
+                  { value: "old", label: payrollText("Old Regime") },
                 ]}
               />
               <SelectField
                 id="deductTDS"
                 name="deductTDS"
-                label="Deduct TDS?"
+                label={payrollText("Deduct TDS?")}
                 defaultValue={taxInfo.deductTDS === false ? "false" : "true"}
                 options={[
-                  { value: "true", label: "Yes — withhold monthly TDS" },
-                  { value: "false", label: "No — skip TDS for this employee" },
+                  { value: "true", label: payrollText("Yes — withhold monthly TDS") },
+                  { value: "false", label: payrollText("No — skip TDS for this employee") },
                 ]}
               />
               <SelectField
                 id="deductPT"
                 name="deductPT"
-                label="Deduct Professional Tax?"
+                label={payrollText("Deduct Professional Tax?")}
                 defaultValue={taxInfo.deductPT === false ? "false" : "true"}
                 options={[
-                  { value: "true", label: "Yes — apply state slab" },
-                  { value: "false", label: "No — no PT (e.g. Delhi/Haryana)" },
+                  { value: "true", label: payrollText("Yes — apply state slab") },
+                  { value: "false", label: payrollText("No — no PT (e.g. Delhi/Haryana)") },
                 ]}
               />
               <SelectField
                 id="ptState"
                 name="ptState"
-                label="State for PT (override)"
+                label={payrollText("State for PT (override)")}
                 defaultValue={taxInfo.state || ""}
                 options={[
-                  { value: "", label: "Use work location / org default" },
+                  { value: "", label: payrollText("Use work location / org default") },
                   ...INDIA_PT_STATES,
                 ]}
               />
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-gray-700">Provident Fund</h3>
+            <h3 className="mb-2 text-sm font-semibold text-gray-700">
+              {payrollText("Provident Fund")}
+            </h3>
             <div className="grid grid-cols-2 gap-3">
               <Input id="uan" name="uan" label="UAN" defaultValue={taxInfo.uan || ""} />
               <Input
                 id="pfNumber"
                 name="pfNumber"
-                label="PF Number"
+                label={payrollText("PF Number")}
                 defaultValue={pfDetails.pfNumber || ""}
               />
               <Input
                 id="pfRate"
                 name="pfRate"
-                label="PF Rate (%)"
+                label={payrollText("PF Rate (%)")}
                 type="number"
                 min="0"
                 max="100"
@@ -1328,11 +1413,11 @@ export function EmployeeDetailPage() {
               <SelectField
                 id="pfOptOut"
                 name="pfOptOut"
-                label="Recorded PF exclusion?"
+                label={payrollText("Recorded PF exclusion?")}
                 defaultValue={pfDetails.isOptedOut || pfDetails.exclusionReason ? "true" : "false"}
                 options={[
-                  { value: "false", label: "No recorded exclusion" },
-                  { value: "true", label: "Yes — specify recorded reason" },
+                  { value: "false", label: payrollText("No recorded exclusion") },
+                  { value: "true", label: payrollText("Yes — specify recorded reason") },
                 ]}
               />
               <PFMembershipFields details={pfDetails} />
@@ -1344,33 +1429,33 @@ export function EmployeeDetailPage() {
               <SelectField
                 id="esiEligible"
                 name="esiEligible"
-                label="ESI Eligible?"
+                label={payrollText("ESI Eligible?")}
                 defaultValue={esiDetails.isEligible === false ? "false" : "true"}
                 options={[
-                  { value: "true", label: "Yes" },
-                  { value: "false", label: "No" },
+                  { value: "true", label: payrollText("Yes") },
+                  { value: "false", label: payrollText("No") },
                 ]}
               />
               <Input
                 id="esiNumber"
                 name="esiNumber"
-                label="ESI Number"
+                label={payrollText("ESI Number")}
                 defaultValue={esiDetails.esiNumber || ""}
               />
               <Input
                 id="esiDispensary"
                 name="esiDispensary"
-                label="Dispensary"
+                label={payrollText("Dispensary")}
                 defaultValue={esiDetails.dispensary || ""}
               />
             </div>
           </div>
           <div className="flex justify-end gap-3">
             <Button variant="outline" type="button" onClick={() => setStatutoryOpen(false)}>
-              Cancel
+              {payrollText("Cancel")}
             </Button>
             <Button type="submit" loading={statutorySaving}>
-              Save Statutory Details
+              {payrollText("Save Statutory Details")}
             </Button>
           </div>
         </form>
@@ -1380,6 +1465,7 @@ export function EmployeeDetailPage() {
 }
 
 function EmployeeDocuments({ employeeId }: { employeeId: string }) {
+  usePayrollLanguage();
   const [uploading, setUploading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const qc = useQueryClient();
@@ -1392,14 +1478,14 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
   const docs = docsRes?.data?.data || [];
 
   const DOC_TYPES = [
-    { value: "aadhaar", label: "Aadhaar Card" },
-    { value: "pan", label: "PAN Card" },
-    { value: "offer_letter", label: "Offer Letter" },
-    { value: "id_proof", label: "ID Proof" },
-    { value: "address_proof", label: "Address Proof" },
-    { value: "education", label: "Education Certificate" },
-    { value: "experience", label: "Experience Letter" },
-    { value: "other", label: "Other" },
+    { value: "aadhaar", label: payrollText("Aadhaar Card") },
+    { value: "pan", label: payrollText("PAN Card") },
+    { value: "offer_letter", label: payrollText("Offer Letter") },
+    { value: "id_proof", label: payrollText("ID Proof") },
+    { value: "address_proof", label: payrollText("Address Proof") },
+    { value: "education", label: payrollText("Education Certificate") },
+    { value: "experience", label: payrollText("Experience Letter") },
+    { value: "other", label: payrollText("Other") },
   ];
 
   async function handleUpload(e: React.FormEvent<HTMLFormElement>) {
@@ -1407,7 +1493,7 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
     const fd = new FormData(e.currentTarget);
     const file = fd.get("file") as File;
     if (!file || !file.size) {
-      toast.error("Select a file");
+      toast.error(payrollText("Select a file"));
       return;
     }
 
@@ -1420,11 +1506,11 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
       await api.post(`/uploads/employees/${employeeId}/documents`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      toast.success("Document uploaded");
+      toast.success(payrollText("Document uploaded"));
       setShowUpload(false);
       qc.invalidateQueries({ queryKey: ["employee-documents", employeeId] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Upload failed");
+      toast.error(payrollError(err, payrollText("Upload failed")));
     } finally {
       setUploading(false);
     }
@@ -1433,20 +1519,20 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
   async function handleVerify(docId: string) {
     try {
       await apiPost(`/uploads/employees/${employeeId}/documents/${docId}/verify`);
-      toast.success("Document verified");
+      toast.success(payrollText("Document verified"));
       qc.invalidateQueries({ queryKey: ["employee-documents", employeeId] });
     } catch {
-      toast.error("Failed to verify");
+      toast.error(payrollText("Failed to verify"));
     }
   }
 
   async function handleDelete(docId: string) {
     try {
       await apiDelete(`/uploads/employees/${employeeId}/documents/${docId}`);
-      toast.success("Document deleted");
+      toast.success(payrollText("Document deleted"));
       qc.invalidateQueries({ queryKey: ["employee-documents", employeeId] });
     } catch {
-      toast.error("Failed to delete");
+      toast.error(payrollText("Failed to delete"));
     }
   }
 
@@ -1455,10 +1541,11 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
-            <SectionIcon icon={FileText} className="bg-sky-50 text-sky-600" /> Documents
+            <SectionIcon icon={FileText} className="bg-sky-50 text-sky-600" />{" "}
+            {payrollText("Documents")}
           </CardTitle>
           <Button variant="outline" size="sm" onClick={() => setShowUpload(true)}>
-            <Upload className="h-4 w-4" /> Upload
+            <Upload className="h-4 w-4" /> {payrollText("Upload")}
           </Button>
         </div>
       </CardHeader>
@@ -1468,7 +1555,7 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
             <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
           </div>
         ) : docs.length === 0 ? (
-          <EmptyBlock icon={FileText} text="No documents uploaded yet" />
+          <EmptyBlock icon={FileText} text={payrollText("No documents uploaded yet")} />
         ) : (
           <div className="space-y-2">
             {docs.map((doc: any) => (
@@ -1514,14 +1601,14 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
                       {doc.name}
                     </a>
                     <p className="text-xs capitalize text-gray-400">
-                      {String(doc.type).replace(/_/g, " ")} &middot; {formatDate(doc.created_at)}
+                      {payrollEnum(doc.type)} &middot; {formatDate(doc.created_at)}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {doc.is_verified ? (
                     <Badge variant="approved">
-                      <CheckCircle className="mr-1 h-3 w-3" /> Verified
+                      <CheckCircle className="mr-1 h-3 w-3" /> {payrollText("Verified")}
                     </Badge>
                   ) : (
                     <Button
@@ -1529,14 +1616,14 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
                       size="sm"
                       onClick={() => handleVerify(doc.id)}
                       className="text-green-600"
-                      aria-label={`Verify ${doc.name}`}
+                      aria-label={payrollText("Verify {{value0}}", { value0: doc.name })}
                     >
                       <CheckCircle className="h-4 w-4" />
                     </Button>
                   )}
                   <button
                     onClick={() => handleDelete(doc.id)}
-                    aria-label={`Delete ${doc.name}`}
+                    aria-label={payrollText("Delete {{value0}}", { value0: doc.name })}
                     className="focus-visible:ring-brand-500 rounded p-1 text-gray-400 opacity-0 transition hover:text-red-500 focus:opacity-100 focus:outline-none focus-visible:opacity-100 focus-visible:ring-2 group-hover:opacity-100"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -1550,20 +1637,25 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
         <Modal
           open={showUpload}
           onClose={() => setShowUpload(false)}
-          title="Upload Document"
+          title={payrollText("Upload Document")}
           className="max-w-md"
         >
           <form onSubmit={handleUpload} className="space-y-4">
-            <SelectField id="docType" name="docType" label="Document Type" options={DOC_TYPES} />
+            <SelectField
+              id="docType"
+              name="docType"
+              label={payrollText("Document Type")}
+              options={DOC_TYPES}
+            />
             <Input
               id="docName"
               name="docName"
-              label="Document Name"
-              placeholder="e.g. Aadhaar front"
+              label={payrollText("Document Name")}
+              placeholder={payrollText("e.g. Aadhaar front")}
             />
             <div>
               <label htmlFor="docFile" className="mb-1 block text-sm font-medium text-gray-700">
-                File
+                {payrollText("File")}
               </label>
               <input
                 id="docFile"
@@ -1575,15 +1667,15 @@ function EmployeeDocuments({ employeeId }: { employeeId: string }) {
                 className="file:bg-brand-50 file:text-brand-700 w-full rounded-lg border border-gray-200 p-2 text-sm file:mr-3 file:rounded file:border-0 file:px-3 file:py-1 file:text-sm file:font-medium"
               />
               <p id="docFileHint" className="mt-1 text-xs text-gray-400">
-                PDF, JPG, PNG, DOC up to 10MB
+                {payrollText("PDF, JPG, PNG, DOC up to 10MB")}
               </p>
             </div>
             <div className="flex justify-end gap-3">
               <Button variant="outline" type="button" onClick={() => setShowUpload(false)}>
-                Cancel
+                {payrollText("Cancel")}
               </Button>
               <Button type="submit" loading={uploading}>
-                Upload
+                {payrollText("Upload")}
               </Button>
             </div>
           </form>
@@ -1604,6 +1696,7 @@ function EmployeeTimeline({
   salary: any;
   history: any[];
 }) {
+  usePayrollLanguage();
   const events: {
     date: string;
     label: string;
@@ -1613,7 +1706,10 @@ function EmployeeTimeline({
   // Joining event
   events.push({
     date: emp.date_of_joining,
-    label: `Joined as ${emp.designation} in ${emp.department}`,
+    label: payrollText("Joined as {{value0}} in {{value1}}", {
+      value0: emp.designation,
+      value1: emp.department,
+    }),
     type: "join",
   });
 
@@ -1621,7 +1717,10 @@ function EmployeeTimeline({
   for (const h of history) {
     events.push({
       date: h.effective_from,
-      label: `Salary revised to ${formatCurrency(h.ctc)}/yr (${h.structure_name})`,
+      label: payrollText("Salary revised to {{value0}}/yr ({{value1}})", {
+        value0: formatCurrency(h.ctc),
+        value1: h.structure_name,
+      }),
       type: "revision",
     });
   }
@@ -1631,7 +1730,13 @@ function EmployeeTimeline({
     const d = new Date(p.year, p.month - 1, 28).toISOString();
     events.push({
       date: d,
-      label: `Payslip: ${formatCurrency(p.net_pay)} net (${new Date(p.year, p.month - 1).toLocaleString("en-IN", { month: "short", year: "numeric" })})`,
+      label: payrollText("Payslip: {{value0}} net ({{value1}})", {
+        value0: formatCurrency(p.net_pay),
+        value1: new Date(p.year, p.month - 1).toLocaleString(payrollLocale(), {
+          month: "short",
+          year: "numeric",
+        }),
+      }),
       type: "payslip",
     });
   }
@@ -1651,7 +1756,7 @@ function EmployeeTimeline({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <SectionIcon icon={Calendar} /> Timeline
+          <SectionIcon icon={Calendar} /> {payrollText("Timeline")}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -1688,6 +1793,7 @@ function EmployeeTimeline({
 }
 
 function EmployeeNotes({ employeeId }: { employeeId: string }) {
+  usePayrollLanguage();
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("general");
   const [submitting, setSubmitting] = useState(false);
@@ -1706,10 +1812,10 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
     try {
       await apiPost(`/employees/${employeeId}/notes`, { content, category });
       setContent("");
-      toast.success("Note added");
+      toast.success(payrollText("Note added"));
       qc.invalidateQueries({ queryKey: ["employee-notes", employeeId] });
     } catch {
-      toast.error("Failed to add note");
+      toast.error(payrollText("Failed to add note"));
     } finally {
       setSubmitting(false);
     }
@@ -1719,9 +1825,9 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
     try {
       await apiDelete(`/employees/${employeeId}/notes/${noteId}`);
       qc.invalidateQueries({ queryKey: ["employee-notes", employeeId] });
-      toast.success("Note deleted");
+      toast.success(payrollText("Note deleted"));
     } catch {
-      toast.error("Failed to delete");
+      toast.error(payrollText("Failed to delete"));
     }
   }
 
@@ -1736,7 +1842,8 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <SectionIcon icon={StickyNote} className="bg-purple-50 text-purple-600" /> Notes
+          <SectionIcon icon={StickyNote} className="bg-purple-50 text-purple-600" />{" "}
+          {payrollText("Notes")}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -1744,18 +1851,18 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            aria-label="Note category"
+            aria-label={payrollText("Note category")}
             className="focus:border-brand-500 focus:ring-brand-500 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-1"
           >
-            <option value="general">General</option>
-            <option value="performance">Performance</option>
+            <option value="general">{payrollText("General")}</option>
+            <option value="performance">{payrollText("Performance")}</option>
             <option value="hr">HR</option>
-            <option value="finance">Finance</option>
+            <option value="finance">{payrollText("Finance")}</option>
           </select>
           <input
             type="text"
-            placeholder="Add a note..."
-            aria-label="Add a note"
+            placeholder={payrollText("Add a note...")}
+            aria-label={payrollText("Add a note")}
             value={content}
             onChange={(e) => setContent(e.target.value)}
             className="focus:border-brand-500 focus:ring-brand-500 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-1"
@@ -1765,7 +1872,7 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
             size="sm"
             loading={submitting}
             disabled={!content.trim()}
-            aria-label="Add note"
+            aria-label={payrollText("Add note")}
           >
             <Send className="h-4 w-4" />
           </Button>
@@ -1776,7 +1883,7 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
             <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
           </div>
         ) : notes.length === 0 ? (
-          <EmptyBlock icon={StickyNote} text="No notes yet" />
+          <EmptyBlock icon={StickyNote} text={payrollText("No notes yet")} />
         ) : (
           <div className="space-y-3">
             {notes.map((note: any) => (
@@ -1800,7 +1907,7 @@ function EmployeeNotes({ employeeId }: { employeeId: string }) {
                 </div>
                 <button
                   onClick={() => handleDelete(note.id)}
-                  aria-label="Delete note"
+                  aria-label={payrollText("Delete note")}
                   className="focus-visible:ring-brand-500 rounded p-1 text-gray-400 opacity-0 transition hover:text-red-500 focus:opacity-100 focus:outline-none focus-visible:opacity-100 focus-visible:ring-2 group-hover:opacity-100"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -1851,12 +1958,13 @@ function SalaryAssignForm({
   onSubmit: (data: any) => void;
   onCancel: () => void;
 }) {
+  usePayrollLanguage();
   const [structureId, setStructureId] = useState(structures[0]?.id || "");
   const [ctc, setCTC] = useState(currentCTC || 0);
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const [effectiveFrom, setEffectiveFrom] = useState<string>(todayStr);
   // Per-employee component pins: { componentCode: monthlyAmount }. Pinning a
-  // component fixes its ₹/month; the rest auto-adjust to keep gross exact.
+  // component fixes its ₹ / month; the rest auto-adjust to keep gross exact.
   // Pre-filled from the current salary so a revise doesn't silently drop pins.
   const [overrides, setOverrides] = useState<Record<string, number>>(currentOverrides || {});
 
@@ -1921,7 +2029,7 @@ function SalaryAssignForm({
   // errors while the user is still typing a small number into the CTC
   // field (e.g. typed "1", "12", "120", before reaching "120000"). Only
   // surface a resolver error once the CTC is at least ₹12,000/year
-  // (₹1,000/month) -- below that the structure can't possibly fit
+  // (₹1,000 / month) -- below that the structure can't possibly fit
   // realistic component values and the error is just typing noise.
   if (ctc >= 12000 && definitions.length) {
     try {
@@ -2035,7 +2143,7 @@ function SalaryAssignForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <SelectField
         id="structure"
-        label="Salary Structure"
+        label={payrollText("Salary Structure")}
         value={structureId}
         onChange={(e) => setStructureId(e.target.value)}
         options={structures.map((s: any) => ({ value: s.id, label: s.name }))}
@@ -2043,7 +2151,7 @@ function SalaryAssignForm({
 
       <Input
         id="ctc"
-        label="Annual CTC (₹)"
+        label={payrollText("Annual CTC (₹)")}
         type="number"
         // #359 — Keep the input fully controlled with a string value so
         // React doesn't flip from "uncontrolled" (value="") to
@@ -2077,22 +2185,24 @@ function SalaryAssignForm({
       {ctc > 0 && (
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
           <h4 className="mb-3 text-sm font-semibold text-gray-700">
-            Monthly Breakdown (from structure)
+            {payrollText("Monthly Breakdown (from structure)")}
           </h4>
           {resolveError ? (
             <p className="text-sm text-red-600">{resolveError}</p>
           ) : resolved.length === 0 ? (
-            <p className="text-sm text-gray-400">Select a structure to see the breakdown.</p>
+            <p className="text-sm text-gray-400">
+              {payrollText("Select a structure to see the breakdown.")}
+            </p>
           ) : (
             <div className="space-y-2">
-              {/* Earnings — each row can be pinned to a fixed ₹/month for this
+              {/* Earnings — each row can be pinned to a fixed ₹ / month for this
                   employee; the non-pinned "% of gross" earnings auto-adjust so
                   gross stays exact. Blank pin = follow the structure %. */}
               <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-gray-400">
-                <span>Component</span>
+                <span>{payrollText("Component")}</span>
                 <span className="flex items-center gap-2">
-                  <span className="w-24 text-right">Pin ₹/mo</span>
-                  <span className="w-24 text-right">Amount</span>
+                  <span className="w-24 text-right">{payrollText("Pin ₹ / month")}</span>
+                  <span className="w-24 text-right">{payrollText("Amount")}</span>
                 </span>
               </div>
               {earningRows.map((c) => {
@@ -2103,8 +2213,10 @@ function SalaryAssignForm({
                     <input
                       type="number"
                       min={0}
-                      placeholder="auto"
-                      title="Pin a fixed ₹/month for this employee; blank follows the structure %"
+                      placeholder={payrollText("auto")}
+                      title={payrollText(
+                        "Pin a fixed ₹ / month for this employee; blank follows the structure %",
+                      )}
                       value={pinned ? String(overrides[c.code]) : ""}
                       onChange={(e) => {
                         const raw = e.target.value;
@@ -2127,7 +2239,7 @@ function SalaryAssignForm({
                 );
               })}
               <div className="flex justify-between border-t border-gray-200 pt-2 text-sm font-semibold">
-                <span>Monthly Gross</span>
+                <span>{payrollText("Monthly Gross")}</span>
                 <span>{formatCurrency(monthlyGross)}</span>
               </div>
 
@@ -2135,7 +2247,7 @@ function SalaryAssignForm({
               {reimbursementRows.length > 0 && (
                 <>
                   <div className="pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    Reimbursements
+                    {payrollText("Reimbursements")}
                   </div>
                   {reimbursementRows.map((c) => (
                     <div key={c.code} className="flex justify-between text-sm">
@@ -2154,7 +2266,7 @@ function SalaryAssignForm({
               {deductionRows.length > 0 && (
                 <>
                   <div className="pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    Deductions (from structure)
+                    {payrollText("Deductions (from structure)")}
                   </div>
                   {deductionRows.map((c) => (
                     <div key={c.code} className="flex justify-between text-sm">
@@ -2168,10 +2280,10 @@ function SalaryAssignForm({
               )}
 
               <p className="text-xs text-gray-500">
-                Contracted monthly breakdown; PF estimate for {previewMonth}/{previewYear} includes
-                recorded membership and joining/exit dates. Actual payroll also prorates earnings
-                and accounts for unpaid attendance. September 2026 uses the ceiling before and from
-                17 September.
+                {payrollText(
+                  "Contracted monthly breakdown; PF estimate for {{value0}}/{{value1}} includes recorded membership and joining/exit dates. Actual payroll also prorates earnings and accounts for unpaid attendance. September 2026 uses the ceiling before and from 17 September.",
+                  { value0: previewMonth, value1: previewYear },
+                )}
               </p>
               {previewPF.warnings.map((warning) => (
                 <p key={warning} role="alert" className="text-xs text-amber-700">
@@ -2180,47 +2292,54 @@ function SalaryAssignForm({
               ))}
               <div className="flex justify-between text-sm text-red-600">
                 <span>
-                  EPF Deduction
-                  {previewPF.isCovered
-                    ? orgSettings?.pfApplyFullBasic
-                      ? " (actual PF wages)"
-                      : previewPF.periods.length > 1
-                        ? " (period-specific ceilings)"
-                        : ` (${formatCurrency(previewPF.wageCeiling)} ceiling)`
-                    : " (not covered)"}
+                  {payrollText("EPF Deduction{{value0}}", {
+                    value0: previewPF.isCovered
+                      ? orgSettings?.pfApplyFullBasic
+                        ? payrollText(" (actual PF wages)")
+                        : previewPF.periods.length > 1
+                          ? payrollText(" (period-specific ceilings)")
+                          : payrollText(" ({{amount}} ceiling)", {
+                              amount: formatCurrency(previewPF.wageCeiling),
+                            })
+                      : payrollText(" (not covered)"),
+                  })}
                 </span>
                 <span>{monthlyEPF > 0 ? `-${formatCurrency(monthlyEPF)}` : formatCurrency(0)}</span>
               </div>
               {previewPF.employeeVPF > 0 && (
                 <div className="flex justify-between text-sm text-red-600">
-                  <span>Voluntary PF</span>
+                  <span>{payrollText("Voluntary PF")}</span>
                   <span>-{formatCurrency(previewPF.employeeVPF)}</span>
                 </div>
               )}
               {esi.employee > 0 && (
                 <div className="flex justify-between text-sm text-red-600">
-                  <span>Employee ESI (est.)</span>
+                  <span>{payrollText("Employee ESI (est.)")}</span>
                   <span>-{formatCurrency(esi.employee)}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm text-red-600">
-                <span>Income Tax / TDS (est.)</span>
+                <span>{payrollText("Income Tax / TDS (est.)")}</span>
                 <span>
                   {!tdsEnabled
-                    ? "Not deducted"
+                    ? payrollText("Not deducted")
                     : tdsPreview.isError
-                      ? "Unavailable"
+                      ? payrollText("Unavailable")
                       : !netPreviewReady
-                        ? "Calculating..."
+                        ? payrollText("Calculating...")
                         : `-${formatCurrency(monthlyTds)}`}
                 </span>
               </div>
               <div className="flex justify-between text-sm text-red-600">
-                <span>Professional Tax (est.){ptDeducted ? "" : " (not deducted)"}</span>
+                <span>
+                  {payrollText("Professional Tax (est.){{value0}}", {
+                    value0: ptDeducted ? "" : payrollText(" (not deducted)"),
+                  })}
+                </span>
                 <span>{monthlyPT > 0 ? `-${formatCurrency(monthlyPT)}` : formatCurrency(0)}</span>
               </div>
               <div className="text-brand-700 flex justify-between border-t border-gray-200 pt-2 text-sm font-bold">
-                <span>Approx Net Pay</span>
+                <span>{payrollText("Approx Net Pay")}</span>
                 <span>
                   {netPreviewReady
                     ? formatCurrency(
@@ -2232,7 +2351,7 @@ function SalaryAssignForm({
                           esi.employee -
                           monthlyTds,
                       )
-                    : "Pending TDS estimate"}
+                    : payrollText("Pending TDS estimate")}
                 </span>
               </div>
 
@@ -2243,48 +2362,54 @@ function SalaryAssignForm({
               {totalEmployerContribution > 0 && (
                 <div className="mt-3 rounded-md border border-blue-100 bg-blue-50 p-3">
                   <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
-                    Employer Contributions (paid by company)
+                    {payrollText("Employer Contributions (paid by company)")}
                   </div>
                   <div className="space-y-1">
                     {monthlyEmployerEPF > 0 && (
                       <div className="flex justify-between text-xs text-blue-900">
-                        <span>Employer EPF (after EPS allocation)</span>
+                        <span>{payrollText("Employer EPF (after EPS allocation)")}</span>
                         <span>{formatCurrency(monthlyEmployerEPF)}</span>
                       </div>
                     )}
                     {monthlyEmployerEPS > 0 && (
                       <div className="flex justify-between text-xs text-blue-900">
-                        <span>Employer EPS (8.33%, statutory ceiling)</span>
+                        <span>{payrollText("Employer EPS (8.33%, statutory ceiling)")}</span>
                         <span>{formatCurrency(monthlyEmployerEPS)}</span>
                       </div>
                     )}
                     {monthlyEDLI > 0 && (
                       <div className="flex justify-between text-xs text-blue-900">
-                        <span>EDLI (0.5%)</span>
+                        <span>{payrollText("EDLI (0.5%)")}</span>
                         <span>{formatCurrency(monthlyEDLI)}</span>
                       </div>
                     )}
                     {monthlyPFAdmin > 0 && (
                       <div className="flex justify-between text-xs text-blue-900">
-                        <span>PF Admin (0.5%)</span>
+                        <span>{payrollText("PF Admin (0.5%)")}</span>
                         <span>{formatCurrency(monthlyPFAdmin)}</span>
                       </div>
                     )}
                     {esi.employer > 0 && (
                       <div className="flex justify-between text-xs text-blue-900">
-                        <span>Employer ESI</span>
+                        <span>{payrollText("Employer ESI")}</span>
                         <span>{formatCurrency(esi.employer)}</span>
                       </div>
                     )}
                     <div className="flex justify-between border-t border-blue-200 pt-1 text-xs font-semibold text-blue-900">
-                      <span>Total Employer Contribution / month</span>
+                      <span>{payrollText("Total Employer Contribution / month")}</span>
                       <span>{formatCurrency(totalEmployerContribution)}</span>
                     </div>
                   </div>
                   <p className="mt-2 text-[11px] text-blue-700">
                     {employerPfInCtc
-                      ? `Included in the negotiated CTC. Gross plus employer contributions = ${formatCurrency(monthlyGross + totalEmployerContribution)} / month. Employee deductions come from gross.`
-                      : `Paid by the company on top of CTC. Total Cost to Company = ${formatCurrency(monthlyGross + totalEmployerContribution)} / month.`}
+                      ? payrollText(
+                          "Included in the negotiated CTC. Gross plus employer contributions = {{value0}} / month. Employee deductions come from gross.",
+                          { value0: formatCurrency(monthlyGross + totalEmployerContribution) },
+                        )
+                      : payrollText(
+                          "Paid by the company on top of CTC. Total Cost to Company = {{value0}} / month.",
+                          { value0: formatCurrency(monthlyGross + totalEmployerContribution) },
+                        )}
                   </p>
                 </div>
               )}
@@ -2295,7 +2420,7 @@ function SalaryAssignForm({
 
       <Input
         id="effective"
-        label="Effective From"
+        label={payrollText("Effective From")}
         type="date"
         min="1900-01-01"
         max="9998-12-31"
@@ -2306,10 +2431,10 @@ function SalaryAssignForm({
 
       <div className="flex justify-end gap-3">
         <Button variant="outline" type="button" onClick={onCancel}>
-          Cancel
+          {payrollText("Cancel")}
         </Button>
         <Button type="submit" loading={loading} disabled={!ctc || !structureId || !!resolveError}>
-          {currentCTC ? "Apply Revision" : "Assign Salary"}
+          {currentCTC ? payrollText("Apply Revision") : payrollText("Assign Salary")}
         </Button>
       </div>
     </form>

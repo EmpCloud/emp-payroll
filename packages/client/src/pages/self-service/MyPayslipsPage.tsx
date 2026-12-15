@@ -1,3 +1,4 @@
+import { payrollText, payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
@@ -87,7 +88,7 @@ export function MyPayslipsPage() {
 
       {uaeError && (
         <p role="alert" className="text-sm text-amber-800">
-          UAE payslips could not be loaded. Refresh to try again.
+          {payrollText("UAE payslips could not be loaded. Refresh to try again.")}
         </p>
       )}
       <MyUaePayslips payslips={uaePayslips} />
@@ -244,7 +245,7 @@ export function MyPayslipsPage() {
               toast.success(t("myPayslipsPage.dispute.success"));
               setDisputeId(null);
             } catch (err: any) {
-              toast.error(err.response?.data?.error?.message || t("myPayslipsPage.dispute.failed"));
+              toast.error(payrollError(err, t("myPayslipsPage.dispute.failed")));
             } finally {
               setDisputing(false);
             }

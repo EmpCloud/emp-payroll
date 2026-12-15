@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -68,7 +69,7 @@ export function MyReimbursementsPage() {
       setShowAdd(false);
       qc.invalidateQueries({ queryKey: ["my-reimbursements"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("myReimbursementsPage.messages.failed"));
+      toast.error(payrollError(err, t("myReimbursementsPage.messages.failed")));
     } finally {
       setSubmitting(false);
     }

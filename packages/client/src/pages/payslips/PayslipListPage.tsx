@@ -1,3 +1,4 @@
+import { payrollText, payrollLocale } from "@/lib/payroll-copy";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -54,7 +55,7 @@ export function PayslipListPage() {
         label: new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2026, i)),
       })),
     ],
-    [locale, t],
+    [locale, t, payrollLocale()],
   );
 
   const years = useMemo(
@@ -65,7 +66,7 @@ export function PayslipListPage() {
         return { value: String(value), label: String(value) };
       }),
     ],
-    [locale, t],
+    [locale, t, payrollLocale()],
   );
 
   const localizedMonth = (monthValue: number, yearValue: number) =>
@@ -101,7 +102,7 @@ export function PayslipListPage() {
         .sort()
         .map((d: any) => ({ value: d, label: d })),
     ],
-    [payslips, t],
+    [payslips, t, payrollLocale()],
   );
   const locations = useMemo(
     () => [
@@ -110,7 +111,7 @@ export function PayslipListPage() {
         .sort()
         .map((l: any) => ({ value: l, label: l })),
     ],
-    [payslips, t],
+    [payslips, t, payrollLocale()],
   );
 
   // Clamp facet selections to options that still exist after a reload, so a
@@ -133,7 +134,7 @@ export function PayslipListPage() {
       }
       return true;
     });
-  }, [payslips, search, activeDept, activeLocation]);
+  }, [payslips, search, activeDept, activeLocation, payrollLocale()]);
 
   // Aggregate totals over the currently-filtered set for the summary cards,
   // excluding disputed/cancelled payslips (see EXCLUDE_FROM_TOTALS).
@@ -151,7 +152,7 @@ export function PayslipListPage() {
           },
           { gross: 0, deductions: 0, net: 0, count: 0 },
         ),
-    [filtered],
+    [filtered, payrollLocale()],
   );
 
   function openPDF(payslipId: string) {
@@ -168,7 +169,8 @@ export function PayslipListPage() {
           <p className="font-medium text-gray-900">
             {row.first_name
               ? `${row.first_name} ${row.last_name || ""}`.trim()
-              : row.employee_name || `ID: ${row.empcloud_user_id}`}
+              : row.employee_name ||
+                payrollText("ID: {{value0}}", { value0: row.empcloud_user_id })}
           </p>
           {(row.employee_code || row.department) && (
             <p className="text-xs text-gray-500">
@@ -195,7 +197,11 @@ export function PayslipListPage() {
             <span>
               {paid}/{total}
             </span>
-            {lop > 0 && <span className="ml-1 text-xs text-rose-500">({lop} LOP)</span>}
+            {lop > 0 && (
+              <span className="ml-1 text-xs text-rose-500">
+                {payrollText("({{value0}} LOP)", { value0: lop })}
+              </span>
+            )}
           </div>
         );
       },

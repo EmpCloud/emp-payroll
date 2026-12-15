@@ -1,14 +1,15 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { payrollLocale } from "./payroll-locale";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
+export function formatCurrency(amount: number, locale = payrollLocale(), currency = "INR"): string {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "INR",
+    currency,
     maximumFractionDigits: 0,
   }).format(amount);
 }
@@ -23,6 +24,12 @@ export function formatCurrency(amount: number): string {
  */
 export function formatAxisAmount(value: number): string {
   if (!Number.isFinite(value)) return "0";
+  if (payrollLocale() !== "en-IN") {
+    return new Intl.NumberFormat(payrollLocale(), {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(value);
+  }
   const abs = Math.abs(value);
   if (abs >= 10000000) {
     const cr = value / 10000000;
@@ -39,19 +46,33 @@ export function formatAxisAmount(value: number): string {
   return `${Math.round(value)}`;
 }
 
-export function formatDate(date: string | Date): string {
-  return new Intl.DateTimeFormat("en-IN", {
+export function formatDate(date: string | Date, locale = payrollLocale()): string {
+  const value =
+    typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? new Date(`${date}T00:00:00`)
+      : new Date(date);
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+  }).format(value);
 }
 
-export function formatMonth(month: number, year: number): string {
-  return new Intl.DateTimeFormat("en-IN", {
+export function formatMonth(month: number, year: number, locale = payrollLocale()): string {
+  return new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
   }).format(new Date(year, month - 1));
+}
+
+/** UAE display amounts are integer fils. Keep form/API decimal conversion separate. */
+export function formatAedAmount(fils: number): string {
+  return new Intl.NumberFormat(payrollLocale(), {
+    style: "currency",
+    currency: "AED",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(fils / 100);
 }
 
 export function getInitials(name: string): string {

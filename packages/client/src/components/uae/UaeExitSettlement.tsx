@@ -1,3 +1,6 @@
+import { exitStatusLabel, exitRequestError } from "@/lib/exit-localization";
+import { formatDate } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/SelectField";
 import { UaePeriodForm } from "./UaePeriodForm";
-import { assertUaeFormValues, filsToAed, uaeRequestError } from "@/lib/uae-payroll";
+import { assertUaeFormValues, uaeRequestError } from "@/lib/uae-payroll";
 import toast from "react-hot-toast";
 
 export interface UaeExitPreparation {
@@ -60,6 +63,15 @@ export function UaeExitSettlement({
   context: UaeExitContext;
   closed: boolean;
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language;
+  const aed = (amount: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "AED",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount / 100);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const date = context.lastWorkingDate?.slice(0, 10) || "";
@@ -99,7 +111,7 @@ export function UaeExitSettlement({
 
   const saveDate = async () => {
     try {
-      if (!lastWorkingDate) throw new Error("Enter the last working date.");
+      if (!lastWorkingDate) throw new Error(t("exitManagement.enterTheLastWorkingDate_3c9600e"));
       assertUaeFormValues({ lastWorkingDate });
       setSaving(true);
       await apiPut(`/exits/${context.exitId}`, { last_working_date: lastWorkingDate });
@@ -107,9 +119,13 @@ export function UaeExitSettlement({
         qc.invalidateQueries({ queryKey: ["uae-exit", context.exitId] }),
         qc.invalidateQueries({ queryKey: ["exits"] }),
       ]);
-      toast.success("Last working date saved. Review the settlement inputs for this date.");
+      toast.success(t("exitManagement.lastWorkingDateSavedReviewThe_4c9b0bd"));
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(
+        locale.startsWith("en")
+          ? await uaeRequestError(error)
+          : exitRequestError(error, t("exitManagement.settlementError"), locale),
+      );
     } finally {
       setSaving(false);
     }
@@ -119,13 +135,13 @@ export function UaeExitSettlement({
     try {
       assertUaeFormValues(input);
       if (!input.finalSettlement || input.finalSettlement.terminationDate !== date)
-        throw new Error("Include a final settlement with the recorded last working date.");
+        throw new Error(t("exitManagement.includeAFinalSettlementWithThe_74d3f5c"));
       setSaving(true);
       const response = await apiPost<UaeExitPreparation>(
         `/exits/${context.exitId}/uae-settlement`,
         { globalEmployeeId: employeeId, uaeInput: input },
       );
-      if (!response.data) throw new Error("The server did not return a prepared settlement.");
+      if (!response.data) throw new Error(t("exitManagement.theServerDidNotReturnA_a8ba23a"));
       setPrepared(response.data);
       setDirty(false);
       await Promise.all([
@@ -136,22 +152,22 @@ export function UaeExitSettlement({
         qc.invalidateQueries({ queryKey: ["global-payroll-runs"] }),
         qc.invalidateQueries({ queryKey: ["global-payroll-run"] }),
       ]);
-      toast.success(
-        "UAE settlement prepared. Review and approve it in payroll, then record payment evidence.",
-      );
+      toast.success(t("exitManagement.uaeSettlementPreparedReviewAndApprove_e3f9600"));
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(
+        locale.startsWith("en")
+          ? await uaeRequestError(error)
+          : exitRequestError(error, t("exitManagement.settlementError"), locale),
+      );
     } finally {
       setSaving(false);
     }
   };
   return (
     <section className="space-y-4 rounded-lg border border-blue-200 p-4">
-      <h4 className="font-semibold">UAE final settlement</h4>
+      <h4 className="font-semibold">{t("exitManagement.uaeFinalSettlement_61c1bf5")}</h4>
       <p className="text-sm text-gray-600">
-        Preparation records the employee’s last working date and offboarding status. An approved
-        payroll calculation completes the calculated checklist; confirmed full payment completes the
-        paid checklist.
+        {t("exitManagement.preparationRecordsTheEmployeeSLast_667944e")}
       </p>
       {context.warnings.map((warning, index) => (
         <p key={index} role="status" className="text-sm text-amber-800">
@@ -162,8 +178,8 @@ export function UaeExitSettlement({
         <div className="flex flex-wrap items-end gap-3">
           <Input
             type="date"
-            label="Recorded last working date"
-            aria-label="Recorded last working date"
+            label={t("exitManagement.recordedLastWorkingDate_efe1b72")}
+            aria-label={t("exitManagement.recordedLastWorkingDate_efe1b72")}
             value={lastWorkingDate}
             onChange={(event) => setLastWorkingDate(event.target.value)}
           />
@@ -172,17 +188,21 @@ export function UaeExitSettlement({
             disabled={saving || !lastWorkingDate || lastWorkingDate === date}
             onClick={saveDate}
           >
-            Save exit date
+            {t("exitManagement.saveExitDate_b4d2484")}
           </Button>
         </div>
       )}
       <SelectField
-        label="Linked UAE employment"
-        aria-label="Linked UAE employment"
+        label={t("exitManagement.linkedUaeEmployment_9495df2")}
+        aria-label={t("exitManagement.linkedUaeEmployment_9495df2")}
         value={employeeId}
         options={context.employees.map((item) => ({
           value: item.id,
-          label: `${item.name} · ${item.profile?.jurisdiction.toUpperCase() || "Needs configuration"} · ${item.status}`,
+          label: t("exitManagement.valueValueValue_def449d", {
+            value0: item.name,
+            value1: item.profile?.jurisdiction.toUpperCase() || t("exitManagement.copy_3b0706582"),
+            value2: exitStatusLabel(item.status, t),
+          }),
         }))}
         onChange={(event) => {
           setEmployeeId(event.target.value);
@@ -192,24 +212,33 @@ export function UaeExitSettlement({
       />
       {!employee?.profile && (
         <p role="alert" className="text-sm text-amber-800">
-          Configure the linked employee’s UAE payroll profile before preparing settlement.{" "}
+          {t("exitManagement.configureTheLinkedEmployeeSUae_8bb6601")}{" "}
           {employee && (
             <a className="underline" href={`/global-payroll/employees/${employee.id}`}>
-              Open employee profile
+              {t("exitManagement.openEmployeeProfile_163d6f9")}
             </a>
           )}
         </p>
       )}
       {!date && (
         <p role="alert" className="text-sm text-amber-800">
-          A recorded last working date is required before calculating UAE settlement.
+          {t("exitManagement.aRecordedLastWorkingDateIs_185c625")}
         </p>
       )}
       {run && (
         <p className="text-sm">
-          Payroll run: {run.month}/{run.year} · {run.status}. Approved settlement:{" "}
-          {run.fnfCalculated ? "Yes" : "Pending"}. Payment reconciled:{" "}
-          {run.fnfPaid ? "Yes" : "Pending"}.
+          {t("exitManagement.runSummary", {
+            period: new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
+              new Date(run.year, run.month - 1, 1),
+            ),
+            status: exitStatusLabel(run.status, t),
+            approved: run.fnfCalculated
+              ? t("exitManagement.yes_5397e05")
+              : t("exitManagement.pending_96f608c"),
+            paid: run.fnfPaid
+              ? t("exitManagement.yes_5397e05")
+              : t("exitManagement.pending_96f608c"),
+          })}
         </p>
       )}
       {editable && date && (
@@ -225,21 +254,27 @@ export function UaeExitSettlement({
       )}
       {!editable && !closed && (
         <p className="text-sm text-gray-600">
-          This payroll run is {run?.status}. Reopen a locked run in payroll before preparing
-          changes; approved settlements remain frozen.
+          {t("exitManagement.lockedRun", { status: exitStatusLabel(run?.status || "", t) })}
         </p>
       )}
       {calculation && (
         <div className="space-y-2 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-800">
           <p className="font-medium">
-            {dirty ? "Last saved" : "Saved"} settlement calculation · Net AED{" "}
-            {filsToAed(calculation.netSalary)} · Payment due {calculation.paymentDueDate}
+            {t("exitManagement.calculationSummary", {
+              state: dirty
+                ? t("exitManagement.lastSaved_1b761be")
+                : t("exitManagement.saved_c0ae8f6"),
+              amount: aed(calculation.netSalary),
+              date: formatDate(calculation.paymentDueDate, locale),
+            })}
           </p>
           {calculation.finalSettlement && (
             <p>
-              Gratuity AED {filsToAed(calculation.finalSettlement.gratuity)} · Leave AED{" "}
-              {filsToAed(calculation.finalSettlement.leaveEncashment)} · Notice AED{" "}
-              {filsToAed(calculation.finalSettlement.noticePay)}
+              {t("exitManagement.calculationBreakdown", {
+                gratuity: aed(calculation.finalSettlement.gratuity),
+                leave: aed(calculation.finalSettlement.leaveEncashment),
+                notice: aed(calculation.finalSettlement.noticePay),
+              })}
             </p>
           )}
           {calculation.warnings.map((warning, index) => (
@@ -252,7 +287,9 @@ export function UaeExitSettlement({
       <div className="flex flex-wrap gap-2">
         {editable && (
           <Button disabled={saving || !employee?.profile || !date} onClick={prepare}>
-            {saving ? "Preparing…" : "Prepare UAE settlement"}
+            {saving
+              ? t("exitManagement.preparing_0b1d6c0")
+              : t("exitManagement.prepareUaeSettlement_9394894")}
           </Button>
         )}
         {(run || prepared?.globalEmployeeId === employeeId) && (
@@ -271,7 +308,9 @@ export function UaeExitSettlement({
               });
             }}
           >
-            {run || prepared?.runId ? "Open payroll run" : "Create payroll draft"}
+            {run || prepared?.runId
+              ? t("exitManagement.openPayrollRun_b790c3e")
+              : t("exitManagement.createPayrollDraft_59691e5")}
           </Button>
         )}
       </div>

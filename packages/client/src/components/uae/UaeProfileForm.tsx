@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import type { UaeEmployeeProfile, UaePensionScheme } from "@emp-payroll/shared";
 import { Input } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/SelectField";
@@ -5,7 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { UaeApprovedFields, UaeCheckbox, UaeMoneyField, UaeNumberField } from "./UaeFields";
 
 export const UAE_JURISDICTIONS = [
-  { value: "federal", label: "Federal private sector / ordinary free zone" },
+  {
+    value: "federal",
+    get label() {
+      return payrollText("Federal private sector / ordinary free zone");
+    },
+  },
   { value: "difc", label: "DIFC" },
   { value: "adgm", label: "ADGM" },
 ];
@@ -17,7 +23,12 @@ const PENSIONS = [
   ["adpf_new", "Abu Dhabi Pension Fund — new regime"],
   ["sssf", "Sharjah Social Security Fund"],
   ["gcc", "GCC extension of protection"],
-].map(([value, label]) => ({ value, label }));
+].map(([value, label]) => ({
+  value,
+  get label() {
+    return payrollText(label);
+  },
+}));
 
 export function newUaeProfile(effectiveFrom = ""): UaeEmployeeProfile {
   return {
@@ -43,6 +54,7 @@ export function UaeProfileForm({
   value: UaeEmployeeProfile;
   onChange: (profile: UaeEmployeeProfile) => void;
 }) {
+  usePayrollLanguage();
   const patch = (fields: Partial<UaeEmployeeProfile>) => onChange({ ...value, ...fields });
   const pension = value.pension || { scheme: "none" as const };
   const setPension = (fields: Partial<NonNullable<UaeEmployeeProfile["pension"]>>) =>
@@ -52,14 +64,14 @@ export function UaeProfileForm({
   return (
     <div className="space-y-5">
       <p className="text-sm text-gray-500">
-        Amounts are monthly AED. Select the employee’s actual legal jurisdiction and pension
-        registration. Changes to an existing profile must start on the first of a month. Existing
-        payroll snapshots keep their original profile.
+        {payrollText(
+          "Amounts are monthly AED. Select the employee’s actual legal jurisdiction and pension registration. Changes to an existing profile must start on the first of a month. Existing payroll snapshots keep their original profile.",
+        )}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
-          label="Employment jurisdiction"
-          aria-label="Employment jurisdiction"
+          label={payrollText("Employment jurisdiction")}
+          aria-label={payrollText("Employment jurisdiction")}
           options={UAE_JURISDICTIONS}
           value={value.jurisdiction}
           onChange={(e) =>
@@ -67,55 +79,55 @@ export function UaeProfileForm({
           }
         />
         <Input
-          label="Profile effective from"
-          aria-label="Profile effective from"
+          label={payrollText("Profile effective from")}
+          aria-label={payrollText("Profile effective from")}
           type="date"
           value={value.effectiveFrom}
           onChange={(e) => patch({ effectiveFrom: e.target.value })}
         />
         <Input
-          label="Nationality (ISO country code)"
-          aria-label="Nationality (ISO country code)"
-          placeholder="AE, IN, SA…"
+          label={payrollText("Nationality (ISO country code)")}
+          aria-label={payrollText("Nationality (ISO country code)")}
+          placeholder={payrollText("AE, IN, SA…")}
           maxLength={2}
           value={value.nationality}
           onChange={(e) => patch({ nationality: e.target.value.toUpperCase() })}
         />
         <SelectField
-          label="Work pattern"
-          aria-label="Work pattern"
+          label={payrollText("Work pattern")}
+          aria-label={payrollText("Work pattern")}
           value={value.workPattern || "full_time"}
           options={[
-            { value: "full_time", label: "Full time" },
-            { value: "part_time", label: "Part time" },
-            { value: "temporary", label: "Temporary" },
-            { value: "domestic", label: "Domestic worker — separate rules" },
+            { value: "full_time", label: payrollText("Full time") },
+            { value: "part_time", label: payrollText("Part time") },
+            { value: "temporary", label: payrollText("Temporary") },
+            { value: "domestic", label: payrollText("Domestic worker — separate rules") },
           ]}
           onChange={(e) =>
             patch({ workPattern: e.target.value as UaeEmployeeProfile["workPattern"] })
           }
         />
         <UaeMoneyField
-          label="Monthly basic salary"
+          label={payrollText("Monthly basic salary")}
           value={value.basicSalary}
           required
           onChange={(amount) => patch({ basicSalary: amount ?? NaN })}
         />
         <UaeNumberField
-          label="Normal daily working hours"
+          label={payrollText("Normal daily working hours")}
           value={value.normalDailyHours}
           max={12}
           onChange={(hours) => patch({ normalDailyHours: hours ?? NaN })}
         />
         <Input
-          label="Probation ends on"
-          aria-label="Probation ends on"
+          label={payrollText("Probation ends on")}
+          aria-label={payrollText("Probation ends on")}
           type="date"
           value={value.probationEndsOn || ""}
           onChange={(e) => patch({ probationEndsOn: e.target.value || null })}
         />
         <UaeNumberField
-          label="Salary due day next month (optional)"
+          label={payrollText("Salary due day next month (optional)")}
           value={value.salaryPaymentDay}
           integer
           max={28}
@@ -123,17 +135,17 @@ export function UaeProfileForm({
         />
       </div>
       <UaeCheckbox
-        label="Shift worker"
+        label={payrollText("Shift worker")}
         checked={value.isShiftWorker}
         onChange={(isShiftWorker) => patch({ isShiftWorker })}
       />
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 font-medium">Fixed monthly allowances</legend>
+        <legend className="px-1 font-medium">{payrollText("Fixed monthly allowances")}</legend>
         {value.allowances.map((row, index) => (
           <div key={index} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <Input
-              aria-label={`Allowance ${index + 1} name`}
-              label="Allowance name"
+              aria-label={payrollText("Allowance {{value0}} name", { value0: index + 1 })}
+              label={payrollText("Allowance name")}
               value={row.name}
               onChange={(e) =>
                 patch({
@@ -144,7 +156,7 @@ export function UaeProfileForm({
               }
             />
             <UaeMoneyField
-              label={`Allowance ${index + 1}`}
+              label={payrollText("Allowance {{value0}}", { value0: index + 1 })}
               value={row.amount}
               required
               onChange={(amount) =>
@@ -158,10 +170,10 @@ export function UaeProfileForm({
             <Button
               variant="outline"
               size="sm"
-              aria-label={`Remove allowance ${index + 1}`}
+              aria-label={payrollText("Remove allowance {{value0}}", { value0: index + 1 })}
               onClick={() => patch({ allowances: value.allowances.filter((_, i) => i !== index) })}
             >
-              Remove
+              {payrollText("Remove")}
             </Button>
           </div>
         ))}
@@ -170,38 +182,41 @@ export function UaeProfileForm({
           variant="outline"
           onClick={() => patch({ allowances: [...value.allowances, { name: "", amount: 0 }] })}
         >
-          Add allowance
+          {payrollText("Add allowance")}
         </Button>
       </fieldset>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 font-medium">Pension registration</legend>
+        <legend className="px-1 font-medium">{payrollText("Pension registration")}</legend>
         <p className="text-xs text-gray-500">
-          Use the authority’s registered contribution salary and applicable salary year. This is not
-          prorated earned pay.
+          {payrollText(
+            "Use the authority’s registered contribution salary and applicable salary year. This is not prorated earned pay.",
+          )}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
-            label="Pension authority and regime"
-            aria-label="Pension authority and regime"
+            label={payrollText("Pension authority and regime")}
+            aria-label={payrollText("Pension authority and regime")}
             options={PENSIONS}
             value={pension.scheme}
             onChange={(e) => setPension({ scheme: e.target.value as UaePensionScheme })}
           />
           <SelectField
-            label="Pension sector"
-            aria-label="Pension sector"
+            label={payrollText("Pension sector")}
+            aria-label={payrollText("Pension sector")}
             value={pension.sector || "private"}
             options={[
-              { value: "private", label: "Private" },
-              { value: "government", label: "Government" },
+              { value: "private", label: payrollText("Private") },
+              { value: "government", label: payrollText("Government") },
             ]}
             onChange={(e) => setPension({ sector: e.target.value as "private" | "government" })}
           />
         </div>
         {pension.scheme === "none" && (
           <Input
-            label="Pension authority exemption reference (required for UAE / GCC nationals)"
-            aria-label="Pension authority exemption reference"
+            label={payrollText(
+              "Pension authority exemption reference (required for UAE / GCC nationals)",
+            )}
+            aria-label={payrollText("Pension authority exemption reference")}
             value={pension.authorityReference || ""}
             onChange={(e) => setPension({ authorityReference: e.target.value || undefined })}
           />
@@ -211,25 +226,25 @@ export function UaeProfileForm({
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 type="date"
-                label="First insured / membership date"
-                aria-label="First insured / membership date"
+                label={payrollText("First insured / membership date")}
+                aria-label={payrollText("First insured / membership date")}
                 value={pension.firstInsuredOn || ""}
                 onChange={(e) => setPension({ firstInsuredOn: e.target.value || undefined })}
               />
               <UaeMoneyField
-                label="Registered pension contribution salary"
+                label={payrollText("Registered pension contribution salary")}
                 value={pension.contributionSalary}
                 onChange={(contributionSalary) => setPension({ contributionSalary })}
               />
               <UaeNumberField
-                label="Pension salary reference year"
+                label={payrollText("Pension salary reference year")}
                 integer
                 value={pension.salaryYear}
                 onChange={(salaryYear) => setPension({ salaryYear })}
               />
               <Input
-                label="Pension authority reference"
-                aria-label="Pension authority reference"
+                label={payrollText("Pension authority reference")}
+                aria-label={payrollText("Pension authority reference")}
                 value={pension.authorityReference || ""}
                 onChange={(e) => setPension({ authorityReference: e.target.value || undefined })}
               />
@@ -237,15 +252,16 @@ export function UaeProfileForm({
             {pension.scheme === "gcc" && (
               <div className="space-y-3 rounded bg-gray-50 p-3 dark:bg-gray-800">
                 <p className="text-xs text-gray-500">
-                  Enter the home-country authority’s approved rates and salary limits; rates are
-                  percentages.
+                  {payrollText(
+                    "Enter the home-country authority’s approved rates and salary limits; rates are percentages.",
+                  )}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(
                     [
-                      ["employeeRate", "GCC employee rate (%)"],
-                      ["employerRate", "GCC employer rate (%)"],
-                      ["governmentRate", "GCC government rate (%)"],
+                      ["employeeRate", payrollText("GCC employee rate (%)")],
+                      ["employerRate", payrollText("GCC employer rate (%)")],
+                      ["governmentRate", payrollText("GCC government rate (%)")],
                     ] as const
                   ).map(([key, label]) => (
                     <UaeNumberField
@@ -271,8 +287,8 @@ export function UaeProfileForm({
                   ))}
                   {(
                     [
-                      ["minimumSalary", "GCC minimum salary"],
-                      ["maximumSalary", "GCC maximum salary"],
+                      ["minimumSalary", payrollText("GCC minimum salary")],
+                      ["maximumSalary", payrollText("GCC maximum salary")],
                     ] as const
                   ).map(([key, label]) => (
                     <UaeMoneyField
@@ -297,9 +313,9 @@ export function UaeProfileForm({
                   ))}
                   {(
                     [
-                      ["effectiveFrom", "GCC rates effective from"],
-                      ["effectiveTo", "GCC rates effective until"],
-                      ["reference", "GCC authority approval reference"],
+                      ["effectiveFrom", payrollText("GCC rates effective from")],
+                      ["effectiveTo", payrollText("GCC rates effective until")],
+                      ["reference", payrollText("GCC authority approval reference")],
                     ] as const
                   ).map(([key, label]) => (
                     <Input
@@ -329,10 +345,10 @@ export function UaeProfileForm({
             )}
             <details className="space-y-3">
               <summary className="cursor-pointer text-sm font-medium">
-                Authority-approved pension adjustment for a specific month
+                {payrollText("Authority-approved pension adjustment for a specific month")}
               </summary>
               <UaeCheckbox
-                label="Use reviewed contribution amounts for a specific month"
+                label={payrollText("Use reviewed contribution amounts for a specific month")}
                 checked={!!pension.approvedPeriodAmounts}
                 onChange={(enabled) =>
                   setPension({
@@ -353,9 +369,9 @@ export function UaeProfileForm({
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(
                     [
-                      ["employee", "Approved employee pension"],
-                      ["employer", "Approved employer pension"],
-                      ["government", "Approved government pension"],
+                      ["employee", payrollText("Approved employee pension")],
+                      ["employer", payrollText("Approved employer pension")],
+                      ["government", payrollText("Approved government pension")],
                     ] as const
                   ).map(([key, label]) => (
                     <UaeMoneyField
@@ -374,8 +390,8 @@ export function UaeProfileForm({
                     />
                   ))}
                   <Input
-                    label="Adjustment approval reference"
-                    aria-label="Adjustment approval reference"
+                    label={payrollText("Adjustment approval reference")}
+                    aria-label={payrollText("Adjustment approval reference")}
                     value={pension.approvedPeriodAmounts.reference}
                     onChange={(e) =>
                       setPension({
@@ -388,8 +404,8 @@ export function UaeProfileForm({
                   />
                   {(
                     [
-                      ["month", "Adjustment month"],
-                      ["year", "Adjustment year"],
+                      ["month", payrollText("Adjustment month")],
+                      ["year", payrollText("Adjustment year")],
                     ] as const
                   ).map(([key, label]) => (
                     <UaeNumberField
@@ -415,15 +431,18 @@ export function UaeProfileForm({
         )}
       </fieldset>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 font-medium">ILOE and health insurance</legend>
+        <legend className="px-1 font-medium">{payrollText("ILOE and health insurance")}</legend>
         <SelectField
-          label="ILOE payment arrangement"
-          aria-label="ILOE payment arrangement"
+          label={payrollText("ILOE payment arrangement")}
+          aria-label={payrollText("ILOE payment arrangement")}
           value={value.iloe.mode}
           options={[
-            { value: "employee_paid", label: "Employee pays insurer directly" },
-            { value: "employer_collected", label: "Employer collects an actual premium when due" },
-            { value: "exempt", label: "Exempt — record reason" },
+            { value: "employee_paid", label: payrollText("Employee pays insurer directly") },
+            {
+              value: "employer_collected",
+              label: payrollText("Employer collects an actual premium when due"),
+            },
+            { value: "exempt", label: payrollText("Exempt — record reason") },
           ]}
           onChange={(e) =>
             patch({
@@ -432,13 +451,14 @@ export function UaeProfileForm({
           }
         />
         <p className="text-xs text-gray-500">
-          Selecting employer collection does not create a recurring deduction. Enter each actual
-          policy premium in the payroll period.
+          {payrollText(
+            "Selecting employer collection does not create a recurring deduction. Enter each actual policy premium in the payroll period.",
+          )}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
-            label="ILOE policy reference"
-            aria-label="ILOE policy reference"
+            label={payrollText("ILOE policy reference")}
+            aria-label={payrollText("ILOE policy reference")}
             value={value.iloe.policyReference || ""}
             onChange={(e) =>
               patch({ iloe: { ...value.iloe, policyReference: e.target.value || undefined } })
@@ -446,29 +466,29 @@ export function UaeProfileForm({
           />
           {value.iloe.mode === "exempt" && (
             <Input
-              label="ILOE exemption reason"
-              aria-label="ILOE exemption reason"
+              label={payrollText("ILOE exemption reason")}
+              aria-label={payrollText("ILOE exemption reason")}
               value={value.iloe.exemptionReason || ""}
               onChange={(e) => patch({ iloe: { ...value.iloe, exemptionReason: e.target.value } })}
             />
           )}
           <Input
             type="date"
-            label="ILOE policy starts on"
-            aria-label="ILOE policy starts on"
+            label={payrollText("ILOE policy starts on")}
+            aria-label={payrollText("ILOE policy starts on")}
             value={value.iloe.policyStartsOn || ""}
             onChange={(e) =>
               patch({ iloe: { ...value.iloe, policyStartsOn: e.target.value || undefined } })
             }
           />
           <SelectField
-            label="ILOE policy term"
-            aria-label="ILOE policy term"
+            label={payrollText("ILOE policy term")}
+            aria-label={payrollText("ILOE policy term")}
             value={value.iloe.policyMonths || ""}
             options={[
-              { value: "", label: "Select if applicable" },
-              { value: "12", label: "12 months" },
-              { value: "24", label: "24 months" },
+              { value: "", label: payrollText("Select if applicable") },
+              { value: "12", label: payrollText("12 months") },
+              { value: "24", label: payrollText("24 months") },
             ]}
             onChange={(e) =>
               patch({
@@ -480,17 +500,17 @@ export function UaeProfileForm({
             }
           />
           <SelectField
-            label="ILOE payment frequency"
-            aria-label="ILOE payment frequency"
+            label={payrollText("ILOE payment frequency")}
+            aria-label={payrollText("ILOE payment frequency")}
             value={value.iloe.paymentFrequency || ""}
             options={[
-              { value: "", label: "Select if applicable" },
+              { value: "", label: payrollText("Select if applicable") },
               ...[
-                ["monthly", "Monthly"],
-                ["quarterly", "Quarterly"],
-                ["semi_annually", "Every six months"],
-                ["annually", "Annually"],
-                ["in_full", "In full"],
+                ["monthly", payrollText("Monthly")],
+                ["quarterly", payrollText("Quarterly")],
+                ["semi_annually", payrollText("Every six months")],
+                ["annually", payrollText("Annually")],
+                ["in_full", payrollText("In full")],
               ].map(([option, label]) => ({ value: option, label })),
             ]}
             onChange={(e) =>
@@ -504,7 +524,7 @@ export function UaeProfileForm({
             }
           />
           <UaeMoneyField
-            label="Monthly employer health insurance cost"
+            label={payrollText("Monthly employer health insurance cost")}
             value={value.healthInsuranceEmployer}
             required
             onChange={(amount) => patch({ healthInsuranceEmployer: amount ?? NaN })}
@@ -512,22 +532,23 @@ export function UaeProfileForm({
         </div>
       </fieldset>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 font-medium">End-of-service savings</legend>
+        <legend className="px-1 font-medium">{payrollText("End-of-service savings")}</legend>
         {value.jurisdiction === "difc" && pension.scheme !== "none" && (
           <p className="text-xs text-gray-500">
-            For DIFC pension members, record the reviewed qualifying-scheme top-up below, including
-            zero with its assessment reference, or a documented exemption.
+            {payrollText(
+              "For DIFC pension members, record the reviewed qualifying-scheme top-up below, including zero with its assessment reference, or a documented exemption.",
+            )}
           </p>
         )}
         <SelectField
-          label="Savings / gratuity scheme"
-          aria-label="Savings / gratuity scheme"
+          label={payrollText("Savings / gratuity scheme")}
+          aria-label={payrollText("Savings / gratuity scheme")}
           value={value.savings.scheme}
           options={[
-            ["gratuity", "Traditional gratuity"],
-            ["federal_savings", "Federal alternative savings scheme"],
-            ["dews", "DIFC DEWS"],
-            ["alternative", "Approved alternative scheme"],
+            ["gratuity", payrollText("Traditional gratuity")],
+            ["federal_savings", payrollText("Federal alternative savings scheme")],
+            ["dews", payrollText("DIFC DEWS")],
+            ["alternative", payrollText("Approved alternative scheme")],
           ].map(([option, label]) => ({ value: option, label }))}
           onChange={(e) =>
             setSavings({ scheme: e.target.value as UaeEmployeeProfile["savings"]["scheme"] })
@@ -536,34 +557,34 @@ export function UaeProfileForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
             type="date"
-            label="Savings enrollment date"
-            aria-label="Savings enrollment date"
+            label={payrollText("Savings enrollment date")}
+            aria-label={payrollText("Savings enrollment date")}
             value={value.savings.enrolledOn || ""}
             onChange={(e) => setSavings({ enrolledOn: e.target.value || undefined })}
           />
           <Input
             type="date"
-            label="Continuous service start date"
-            aria-label="Continuous service start date"
+            label={payrollText("Continuous service start date")}
+            aria-label={payrollText("Continuous service start date")}
             value={value.savings.continuousServiceStartDate || ""}
             onChange={(e) =>
               setSavings({ continuousServiceStartDate: e.target.value || undefined })
             }
           />
           <Input
-            label="Scheme exemption / election reference"
-            aria-label="Scheme exemption / election reference"
+            label={payrollText("Scheme exemption / election reference")}
+            aria-label={payrollText("Scheme exemption / election reference")}
             value={value.savings.exemptionReference || ""}
             onChange={(e) => setSavings({ exemptionReference: e.target.value || undefined })}
           />
         </div>
         <UaeApprovedFields
-          label="Approved monthly scheme contribution"
+          label={payrollText("Approved monthly scheme contribution")}
           value={value.savings.approvedMonthlyContribution}
           onChange={(approvedMonthlyContribution) => setSavings({ approvedMonthlyContribution })}
         />
         <UaeApprovedFields
-          label="Preserved gratuity before enrollment"
+          label={payrollText("Preserved gratuity before enrollment")}
           value={value.savings.frozenGratuity}
           onChange={(approved) =>
             setSavings({
@@ -576,8 +597,8 @@ export function UaeProfileForm({
         {value.savings.frozenGratuity && (
           <Input
             type="date"
-            label="Preserved gratuity as of"
-            aria-label="Preserved gratuity as of"
+            label={payrollText("Preserved gratuity as of")}
+            aria-label={payrollText("Preserved gratuity as of")}
             value={value.savings.frozenGratuity.asOf}
             onChange={(e) =>
               setSavings({
@@ -588,15 +609,16 @@ export function UaeProfileForm({
         )}
       </fieldset>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 font-medium">Gratuity liability opening history</legend>
+        <legend className="px-1 font-medium">
+          {payrollText("Gratuity liability opening history")}
+        </legend>
         <p className="text-xs text-gray-500">
-          For each reporting month, record a verified opening baseline dated exactly the previous
-          month-end. Include cumulative unpaid service and gratuity already paid; confirm zero
-          values against the employee’s records. An older baseline does not roll forward
-          automatically.
+          {payrollText(
+            "For each reporting month, record a verified opening baseline dated exactly the previous month-end. Include cumulative unpaid service and gratuity already paid; confirm zero values against the employee’s records. An older baseline does not roll forward automatically.",
+          )}
         </p>
         <UaeCheckbox
-          label="Verified gratuity history is available"
+          label={payrollText("Verified gratuity history is available")}
           checked={!!value.gratuityHistory}
           onChange={(enabled) =>
             patch({
@@ -610,8 +632,8 @@ export function UaeProfileForm({
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
-                label="History verified as of"
-                aria-label="History verified as of"
+                label={payrollText("History verified as of")}
+                aria-label={payrollText("History verified as of")}
                 type="date"
                 value={value.gratuityHistory.asOf}
                 onChange={(e) =>
@@ -619,7 +641,7 @@ export function UaeProfileForm({
                 }
               />
               <UaeNumberField
-                label="Cumulative unpaid service days"
+                label={payrollText("Cumulative unpaid service days")}
                 value={value.gratuityHistory.cumulativeUnpaidServiceDays}
                 onChange={(days) =>
                   patch({
@@ -631,7 +653,7 @@ export function UaeProfileForm({
                 }
               />
               <UaeMoneyField
-                label="Gratuity settlements paid through baseline"
+                label={payrollText("Gratuity settlements paid through baseline")}
                 value={value.gratuityHistory.settlementsPaid}
                 required
                 onChange={(amount) =>
@@ -641,8 +663,8 @@ export function UaeProfileForm({
                 }
               />
               <Input
-                label="Service and settlement history evidence"
-                aria-label="Service and settlement history evidence"
+                label={payrollText("Service and settlement history evidence")}
+                aria-label={payrollText("Service and settlement history evidence")}
                 value={value.gratuityHistory.reference}
                 onChange={(e) =>
                   patch({
@@ -652,7 +674,7 @@ export function UaeProfileForm({
               />
             </div>
             <UaeApprovedFields
-              label="Reviewed annual benefit wage (ADGM)"
+              label={payrollText("Reviewed annual benefit wage (ADGM)")}
               value={value.gratuityHistory.annualWage}
               onChange={(annualWage) =>
                 patch({ gratuityHistory: { ...value.gratuityHistory!, annualWage } })
@@ -662,13 +684,13 @@ export function UaeProfileForm({
         )}
       </fieldset>
       <fieldset className="space-y-3 rounded-lg border p-3">
-        <legend className="px-1 font-medium">Wage Protection System</legend>
+        <legend className="px-1 font-medium">{payrollText("Wage Protection System")}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ["employeeId", "WPS employee / labour ID"],
-              ["routingCode", "Employee bank / agent routing code"],
-              ["accountNumber", "WPS IBAN / account number"],
+              ["employeeId", payrollText("WPS employee / labour ID")],
+              ["routingCode", payrollText("Employee bank / agent routing code")],
+              ["accountNumber", payrollText("WPS IBAN / account number")],
             ] as const
           ).map(([key, label]) => (
             <Input
@@ -681,7 +703,7 @@ export function UaeProfileForm({
           ))}
         </div>
         <UaeCheckbox
-          label="Documented WPS exemption"
+          label={payrollText("Documented WPS exemption")}
           checked={!!value.wps.exemption}
           onChange={(enabled) =>
             patch({
@@ -692,8 +714,8 @@ export function UaeProfileForm({
         {value.wps.exemption && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="WPS exemption reason"
-              aria-label="WPS exemption reason"
+              label={payrollText("WPS exemption reason")}
+              aria-label={payrollText("WPS exemption reason")}
               value={value.wps.exemption.reason}
               onChange={(e) =>
                 patch({
@@ -705,8 +727,8 @@ export function UaeProfileForm({
               }
             />
             <Input
-              label="WPS exemption approval reference"
-              aria-label="WPS exemption approval reference"
+              label={payrollText("WPS exemption approval reference")}
+              aria-label={payrollText("WPS exemption approval reference")}
               value={value.wps.exemption.reference}
               onChange={(e) =>
                 patch({

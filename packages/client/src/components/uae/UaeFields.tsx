@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import type { UaeApprovedAmount } from "@emp-payroll/shared";
@@ -14,6 +15,7 @@ export function UaeMoneyField({
   onChange: (value: number | undefined) => void;
   required?: boolean;
 }) {
+  const { t, i18n } = useTranslation();
   const [text, setText] = useState(filsToAed(value));
   useEffect(() => {
     if (!Number.isFinite(value)) return;
@@ -27,13 +29,13 @@ export function UaeMoneyField({
   const invalid = text !== "" && !/^\d+(?:\.\d{1,2})?$/.test(text);
   return (
     <Input
-      aria-label={`${label} (AED)`}
-      label={`${label} (AED)`}
+      aria-label={t("exitManagement.valueAed_f5767ed", { value0: label })}
+      label={t("exitManagement.valueAed_f5767ed", { value0: label })}
       type="text"
       inputMode="decimal"
       value={text}
       required={required}
-      error={invalid ? "Enter an AED amount with up to two decimal places." : undefined}
+      error={invalid ? t("exitManagement.enterAnAedAmountWithUp_a88c5c9") : undefined}
       onChange={(e) => {
         setText(e.target.value);
         if (!e.target.value) {
@@ -63,6 +65,7 @@ export function UaeNumberField({
   max?: number;
   integer?: boolean;
 }) {
+  const { t, i18n } = useTranslation();
   return (
     <Input
       aria-label={label}
@@ -86,6 +89,7 @@ export function UaeApprovedFields({
   value?: UaeApprovedAmount;
   onChange: (value: UaeApprovedAmount | undefined) => void;
 }) {
+  const { t, i18n } = useTranslation();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <UaeMoneyField
@@ -96,8 +100,8 @@ export function UaeApprovedFields({
         }
       />
       <Input
-        aria-label={`${label} approval reference`}
-        label="Approval / authority reference"
+        aria-label={t("exitManagement.valueApprovalReference_2fab06c", { value0: label })}
+        label={t("exitManagement.approvalAuthorityReference_b49662e")}
         value={value?.reference || ""}
         disabled={!value}
         onChange={(e) => value && onChange({ ...value, reference: e.target.value })}
@@ -115,6 +119,7 @@ export function UaeCheckbox({
   checked?: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const { t, i18n } = useTranslation();
   return (
     <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />

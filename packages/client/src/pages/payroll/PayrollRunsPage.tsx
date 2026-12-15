@@ -1,3 +1,4 @@
+import { payrollText } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -201,7 +202,10 @@ export function PayrollRunsPage() {
         : "";
       toast.error(
         detailsMsg
-          ? `${serverErr?.message || t("payrollRuns.createFailed")} — ${detailsMsg}`
+          ? payrollText("{{value0}} — {{value1}}", {
+              value0: serverErr?.message || t("payrollRuns.createFailed"),
+              value1: detailsMsg,
+            })
           : serverErr?.message || t("payrollRuns.createFailed"),
       );
     }

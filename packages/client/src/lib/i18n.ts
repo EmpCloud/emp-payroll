@@ -1,5 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { setPayrollLanguage } from "./payroll-locale";
 
 import en from "@/locales/en.json";
 import hi from "@/locales/hi.json";
@@ -28,6 +29,7 @@ function getSavedLanguage(): SupportedLanguage {
 
 function applyDocumentLanguage(language: string) {
   const normalized = language.split("-")[0] as SupportedLanguage;
+  setPayrollLanguage(normalized);
   document.documentElement.lang = normalized;
   document.documentElement.dir = RTL_LANGUAGES.has(normalized) ? "rtl" : "ltr";
 }
@@ -36,15 +38,15 @@ const savedLanguage = getSavedLanguage();
 
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: en },
-    hi: { translation: hi },
-    es: { translation: es },
-    fr: { translation: fr },
-    de: { translation: de },
-    ar: { translation: ar },
-    pt: { translation: pt },
-    ja: { translation: ja },
-    zh: { translation: zh },
+    en: { translation: en, payrollCopy: en.payrollCopy },
+    hi: { translation: hi, payrollCopy: hi.payrollCopy },
+    es: { translation: es, payrollCopy: es.payrollCopy },
+    fr: { translation: fr, payrollCopy: fr.payrollCopy },
+    de: { translation: de, payrollCopy: de.payrollCopy },
+    ar: { translation: ar, payrollCopy: ar.payrollCopy },
+    pt: { translation: pt, payrollCopy: pt.payrollCopy },
+    ja: { translation: ja, payrollCopy: ja.payrollCopy },
+    zh: { translation: zh, payrollCopy: zh.payrollCopy },
   },
   lng: savedLanguage,
   fallbackLng: "en",

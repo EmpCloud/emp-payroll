@@ -1,3 +1,4 @@
+import { payrollUaeError, payrollEnum, payrollText, usePayrollLanguage } from "@/lib/payroll-copy";
 import { useEffect, useState } from "react";
 import type { UaeEmployeeProfile, UaePeriodInput, UaePayrollResult } from "@emp-payroll/shared";
 import { api, apiGet, apiPost } from "@/api/client";
@@ -9,12 +10,11 @@ import { UaeCheckbox, UaeMoneyField } from "./UaeFields";
 import { UaePeriodForm } from "./UaePeriodForm";
 import {
   assertUaeFormValues,
-  filsToAed,
   saveUaeDownload,
-  uaeRequestError,
   uaeEvidenceAmount,
   uaeDownloadFilename,
 } from "@/lib/uae-payroll";
+import { formatAedAmount, formatDate } from "@/lib/utils";
 import toast from "react-hot-toast";
 
 type PaymentStatus = "submitted" | "accepted" | "rejected" | "paid" | "refunded";
@@ -77,6 +77,7 @@ export function UaeRunDetails({
   onDirtyChange: (dirty: boolean) => void;
   dirty: boolean;
 }) {
+  usePayrollLanguage();
   const items = run.items || [];
   const [inputs, setInputs] = useState<Record<string, UaePeriodInput>>(
     () =>
@@ -152,11 +153,13 @@ export function UaeRunDetails({
         uaeSchedule: schedule,
         expectedRevision: inputRevision,
       });
-      toast.success("UAE payroll recalculated. Review the updated amounts before approval.");
+      toast.success(
+        payrollText("UAE payroll recalculated. Review the updated amounts before approval."),
+      );
       await onChanged();
       onDirtyChange(false);
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
       await onChanged();
     } finally {
       setBusy(null);
@@ -164,7 +167,7 @@ export function UaeRunDetails({
   };
   const changeLock = async (unlock: boolean) => {
     if (unlock && !unlockReason.trim()) {
-      toast.error("Enter the reason for reopening payroll inputs.");
+      toast.error(payrollText("Enter the reason for reopening payroll inputs."));
       return;
     }
     try {
@@ -174,12 +177,14 @@ export function UaeRunDetails({
         ...(unlock ? { reason: unlockReason.trim() } : {}),
       });
       toast.success(
-        unlock ? "Payroll reopened for corrections" : "Payroll inputs locked for approval",
+        unlock
+          ? payrollText("Payroll reopened for corrections")
+          : payrollText("Payroll inputs locked for approval"),
       );
       setUnlockReason("");
       await onChanged();
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
     } finally {
       setBusy(null);
     }
@@ -187,7 +192,9 @@ export function UaeRunDetails({
   const payslip = async (item: UaeRunItem, print: boolean) => {
     const preview = print ? window.open("", "_blank") : null;
     if (print && !preview) {
-      toast.error("Allow pop-ups to view and print the payslip, or use Download payslip.");
+      toast.error(
+        payrollText("Allow pop-ups to view and print the payslip, or use Download payslip."),
+      );
       return;
     }
     if (preview) preview.opener = null;
@@ -206,14 +213,14 @@ export function UaeRunDetails({
         saveUaeDownload(html, `uae-payslip-${run.period_year}-${run.period_month}-${item.id}.html`);
     } catch (error) {
       preview?.close();
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
     } finally {
       setBusy(null);
     }
   };
   const exportWps = async () => {
     if (!wps.employerId.trim() || !wps.employerRoutingCode.trim() || !wps.reference.trim()) {
-      toast.error("Enter the employer ID, bank routing code and export reference.");
+      toast.error(payrollText("Enter the employer ID, bank routing code and export reference."));
       return;
     }
     try {
@@ -231,22 +238,26 @@ export function UaeRunDetails({
         ),
       );
       toast.success(
-        "WPS file downloaded. Submit it through your bank and record the response below.",
+        payrollText(
+          "WPS file downloaded. Submit it through your bank and record the response below.",
+        ),
       );
       onChanged();
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
     } finally {
       setBusy(null);
     }
   };
   const recordPayment = async () => {
     if (!payment.employeeId || !payment.reference.trim()) {
-      toast.error("Choose an employee and enter the bank / payment evidence reference.");
+      toast.error(
+        payrollText("Choose an employee and enter the bank / payment evidence reference."),
+      );
       return;
     }
     if ((payment.status === "paid" || payment.status === "refunded") && !payment.paidOn) {
-      toast.error("Enter the actual payment or refund date.");
+      toast.error(payrollText("Enter the actual payment or refund date."));
       return;
     }
     try {
@@ -256,11 +267,11 @@ export function UaeRunDetails({
         ...payment,
         paidOn: payment.paidOn || undefined,
       });
-      toast.success("Payment evidence recorded");
+      toast.success(payrollText("Payment evidence recorded"));
       setPayment({ ...payment, reference: "" });
       onChanged();
     } catch (error) {
-      toast.error(await uaeRequestError(error));
+      toast.error(await payrollUaeError(error));
     } finally {
       setBusy(null);
     }
@@ -270,31 +281,32 @@ export function UaeRunDetails({
       {staleInputs && (
         <div role="alert" className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           <p>
-            This payroll run changed while you were editing. Reload the saved inputs and reapply
-            your changes before saving.
+            {payrollText(
+              "This payroll run changed while you were editing. Reload the saved inputs and reapply your changes before saving.",
+            )}
           </p>
           <Button variant="outline" onClick={reloadInputs}>
-            Reload saved inputs
+            {payrollText("Reload saved inputs")}
           </Button>
         </div>
       )}
       {run.uae_calendar && (
         <section
-          aria-label="UAE payroll calendar"
+          aria-label={payrollText("UAE payroll calendar")}
           className={`space-y-3 rounded-lg border p-4 ${run.uae_calendar.isOverdue ? "border-amber-300 bg-amber-50" : "bg-gray-50 dark:bg-gray-800"}`}
         >
-          <h3 className="font-semibold">Payroll calendar</h3>
+          <h3 className="font-semibold">{payrollText("Payroll calendar")}</h3>
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <div>
-              <dt>Lock inputs by</dt>
+              <dt>{payrollText("Lock inputs by")}</dt>
               <dd className="font-medium">{run.uae_calendar.lockDate}</dd>
             </div>
             <div>
-              <dt>Approve by</dt>
+              <dt>{payrollText("Approve by")}</dt>
               <dd className="font-medium">{run.uae_calendar.approvalDate}</dd>
             </div>
             <div>
-              <dt>Payment due by</dt>
+              <dt>{payrollText("Payment due by")}</dt>
               <dd className="font-medium">{run.uae_calendar.paymentDueDate}</dd>
             </div>
           </dl>
@@ -307,10 +319,10 @@ export function UaeRunDetails({
       )}
       {run.status === "draft" && (
         <fieldset className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-medium">Payroll cutoffs</legend>
+          <legend className="px-1 text-sm font-medium">{payrollText("Payroll cutoffs")}</legend>
           <Input
-            label="Lock inputs days before payment due"
-            aria-label="Lock inputs days before payment due"
+            label={payrollText("Lock inputs days before payment due")}
+            aria-label={payrollText("Lock inputs days before payment due")}
             type="number"
             min="0"
             max="31"
@@ -321,8 +333,8 @@ export function UaeRunDetails({
             }}
           />
           <Input
-            label="Approve days before payment due"
-            aria-label="Approve days before payment due"
+            label={payrollText("Approve days before payment due")}
+            aria-label={payrollText("Approve days before payment due")}
             type="number"
             min="0"
             max="31"
@@ -336,45 +348,61 @@ export function UaeRunDetails({
       )}
       {!hasSnapshots && (
         <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          This run has no complete UAE calculation snapshot. Configure the employees’ UAE profiles
-          and recalculate a draft before approval or reporting.
+          {payrollText(
+            "This run has no complete UAE calculation snapshot. Configure the employees’ UAE profiles and recalculate a draft before approval or reporting.",
+          )}
         </p>
       )}
       <p className="text-xs text-gray-500">
-        Amounts below use the employee profile saved with this run. Payslips and WPS exports become
-        available after approval.
+        {payrollText(
+          "Amounts below use the employee profile saved with this run. Payslips and WPS exports become available after approval.",
+        )}
       </p>
       {items.map((item) => {
         const calc = item.uae_calculation;
         return (
           <details key={item.id} className="space-y-4 rounded-lg border p-4">
             <summary className="cursor-pointer text-sm font-medium">
-              {item.employee_name} · Net AED {filsToAed(Number(item.net_salary))} ·{" "}
-              {item.uae_payment?.status || "No payment evidence"}
+              {payrollText("{{value0}} · Net {{value1}} · {{value2}}", {
+                value0: item.employee_name,
+                value1: formatAedAmount(Number(item.net_salary)),
+                value2: item.uae_payment?.status
+                  ? payrollEnum(item.uae_payment.status)
+                  : payrollText("No payment evidence"),
+              })}
             </summary>
             {calc && (
               <>
                 <div className="grid gap-3 text-xs sm:grid-cols-3">
                   <p>
-                    Jurisdiction: <strong>{calc.jurisdiction.toUpperCase()}</strong>
+                    {payrollText("Jurisdiction:")}
+                    <strong>{calc.jurisdiction.toUpperCase()}</strong>
                   </p>
                   <p>
-                    Salary due: <strong>{calc.paymentDueDate}</strong>
+                    {payrollText("Salary due:")}
+                    <strong>{calc.paymentDueDate}</strong>
                   </p>
                   <p>
-                    Pension due: <strong>{calc.pensionDueDate || "Not applicable"}</strong>
+                    {payrollText("Pension due:")}
+                    <strong>
+                      {calc.pensionDueDate || payrollText(payrollText("Not applicable"))}
+                    </strong>
                   </p>
                   <p>
-                    Savings due: <strong>{calc.savingsDueDate || "Not applicable"}</strong>
+                    {payrollText("Savings due:")}
+                    <strong>
+                      {calc.savingsDueDate || payrollText(payrollText("Not applicable"))}
+                    </strong>
                   </p>
                   <p>
-                    Paid days:{" "}
+                    {payrollText("Paid days:")}{" "}
                     <strong>
                       {calc.paidDays} / {calc.totalDays}
                     </strong>
                   </p>
                   <p>
-                    Profile from: <strong>{item.uae_profile?.effectiveFrom}</strong>
+                    {payrollText("Profile from:")}
+                    <strong>{item.uae_profile?.effectiveFrom}</strong>
                   </p>
                 </div>
                 {calc.warnings.length > 0 && (
@@ -387,9 +415,9 @@ export function UaeRunDetails({
                 <div className="grid gap-4 md:grid-cols-3">
                   {(
                     [
-                      ["Earnings", calc.earnings],
-                      ["Employee deductions", calc.deductions],
-                      ["Employer contributions", calc.employerContributions],
+                      [payrollText("Earnings"), calc.earnings],
+                      [payrollText("Employee deductions"), calc.deductions],
+                      [payrollText("Employer contributions"), calc.employerContributions],
                     ] as const
                   ).map(([title, lines]) => (
                     <div key={title}>
@@ -400,7 +428,7 @@ export function UaeRunDetails({
                             <div className="flex justify-between gap-3">
                               <dt>{line.name}</dt>
                               <dd className="whitespace-nowrap font-mono">
-                                AED {filsToAed(line.amount)}
+                                {formatAedAmount(line.amount)}
                               </dd>
                             </div>
                             {line.reference && <p className="text-gray-500">{line.reference}</p>}
@@ -412,19 +440,29 @@ export function UaeRunDetails({
                 </div>
                 {calc.finalSettlement && (
                   <p className="rounded bg-blue-50 p-3 text-sm text-blue-900">
-                    Final settlement: gratuity AED {filsToAed(calc.finalSettlement.gratuity)}, leave
-                    AED {filsToAed(calc.finalSettlement.leaveEncashment)}, notice AED{" "}
-                    {filsToAed(calc.finalSettlement.noticePay)}. Due{" "}
-                    {calc.finalSettlement.paymentDueDate}.
+                    {payrollText(
+                      "Final settlement: gratuity {{value0}}, leave {{value1}}, notice {{value2}}. Due {{value3}}.",
+                      {
+                        value0: formatAedAmount(calc.finalSettlement.gratuity),
+                        value1: formatAedAmount(calc.finalSettlement.leaveEncashment),
+                        value2: formatAedAmount(calc.finalSettlement.noticePay),
+                        value3: formatDate(calc.finalSettlement.paymentDueDate),
+                      },
+                    )}
                   </p>
                 )}
               </>
             )}
             {item.uae_payment && (
               <p className="text-xs text-gray-600">
-                Latest evidence: {item.uae_payment.status} · {item.uae_payment.reference} · AED{" "}
-                {filsToAed(item.uae_payment.paidAmount)}
-                {item.uae_payment.paidOn ? ` · ${item.uae_payment.paidOn}` : ""}
+                {payrollText("Latest evidence: {{value0}} · {{value1}} · {{value2}}{{value3}}", {
+                  value0: payrollEnum(item.uae_payment.status),
+                  value1: item.uae_payment.reference,
+                  value2: formatAedAmount(item.uae_payment.paidAmount),
+                  value3: item.uae_payment.paidOn
+                    ? ` · ${formatDate(item.uae_payment.paidOn)}`
+                    : "",
+                })}
               </p>
             )}
             {run.status === "draft" && (
@@ -446,7 +484,7 @@ export function UaeRunDetails({
                   disabled={!!busy || !calc}
                   onClick={() => payslip(item, false)}
                 >
-                  Download payslip
+                  {payrollText("Download payslip")}
                 </Button>
                 <Button
                   size="sm"
@@ -454,7 +492,7 @@ export function UaeRunDetails({
                   disabled={!!busy || !calc}
                   onClick={() => payslip(item, true)}
                 >
-                  View / print payslip
+                  {payrollText("View / print payslip")}
                 </Button>
               </div>
             )}
@@ -464,27 +502,30 @@ export function UaeRunDetails({
       {run.status === "draft" && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={!!busy || staleInputs} onClick={recalculate}>
-            {busy === "recalculate" ? "Recalculating…" : "Save inputs and recalculate"}
+            {busy === "recalculate"
+              ? payrollText("Recalculating…")
+              : payrollText("Save inputs and recalculate")}
           </Button>
           <Button
             variant="outline"
             disabled={!!busy || dirty || !hasSnapshots}
             onClick={() => changeLock(false)}
           >
-            Lock inputs for approval
+            {payrollText("Lock inputs for approval")}
           </Button>
         </div>
       )}
       {run.status === "locked" && (
         <fieldset className="space-y-3 rounded-lg border p-4">
-          <legend className="px-1 font-semibold">Inputs locked</legend>
+          <legend className="px-1 font-semibold">{payrollText("Inputs locked")}</legend>
           <p className="text-sm text-gray-500">
-            Review the saved calculation and approve below. An administrator can reopen this run
-            with a recorded reason.
+            {payrollText(
+              "Review the saved calculation and approve below. An administrator can reopen this run with a recorded reason.",
+            )}
           </p>
           <Input
-            label="Reason for reopening payroll"
-            aria-label="Reason for reopening payroll"
+            label={payrollText("Reason for reopening payroll")}
+            aria-label={payrollText("Reason for reopening payroll")}
             value={unlockReason}
             onChange={(e) => setUnlockReason(e.target.value)}
           />
@@ -493,22 +534,22 @@ export function UaeRunDetails({
             disabled={!!busy || !unlockReason.trim()}
             onClick={() => changeLock(true)}
           >
-            Reopen inputs
+            {payrollText("Reopen inputs")}
           </Button>
         </fieldset>
       )}
       {approved && hasSnapshots && (
         <>
           <fieldset className="space-y-3 rounded-lg border p-4">
-            <legend className="px-1 font-semibold">WPS bank export</legend>
+            <legend className="px-1 font-semibold">{payrollText("WPS bank export")}</legend>
             <p className="text-xs text-gray-500">
-              Bank SIF files include eligible federal employees. DIFC, ADGM and documented WPS
-              exemptions are excluded. Have your receiving bank confirm this format before live
-              upload. Downloading a file does not submit it to the bank or mark wages paid.
+              {payrollText(
+                "Bank SIF files include eligible federal employees. DIFC, ADGM and documented WPS exemptions are excluded. Have your receiving bank confirm this format before live upload. Downloading a file does not submit it to the bank or mark wages paid.",
+              )}
             </p>
             <SelectField
-              label="Receiving bank format"
-              aria-label="Receiving bank format"
+              label={payrollText("Receiving bank format")}
+              aria-label={payrollText("Receiving bank format")}
               value={bankFormat}
               options={bankFormats.map((format) => ({
                 value: format.id,
@@ -522,9 +563,9 @@ export function UaeRunDetails({
             />
             {bankFormatsError && (
               <p role="alert" className="text-sm text-red-700">
-                Bank formats could not be loaded.{" "}
+                {payrollText("Bank formats could not be loaded.")}{" "}
                 <button className="underline" onClick={() => refetchBankFormats()}>
-                  Retry
+                  {payrollText("Retry")}
                 </button>
               </p>
             )}
@@ -537,7 +578,7 @@ export function UaeRunDetails({
                   rel="noreferrer"
                   className="underline"
                 >
-                  Bank format reference
+                  {payrollText("Bank format reference")}
                 </a>
               </p>
             )}
@@ -550,35 +591,36 @@ export function UaeRunDetails({
               ))}
             {optionalEvp && (
               <UaeCheckbox
-                label="Include EVP allowance records (confirm bank acceptance)"
+                label={payrollText("Include EVP allowance records (confirm bank acceptance)")}
                 checked={includeEvp}
                 onChange={setIncludeEvp}
               />
             )}
             <div className="grid gap-3 sm:grid-cols-3">
               <Input
-                label="WPS employer ID"
-                aria-label="WPS employer ID"
+                label={payrollText("WPS employer ID")}
+                aria-label={payrollText("WPS employer ID")}
                 value={wps.employerId}
                 onChange={(e) => setWps({ ...wps, employerId: e.target.value })}
               />
               <Input
-                label="Employer bank routing code"
-                aria-label="Employer bank routing code"
+                label={payrollText("Employer bank routing code")}
+                aria-label={payrollText("Employer bank routing code")}
                 value={wps.employerRoutingCode}
                 onChange={(e) => setWps({ ...wps, employerRoutingCode: e.target.value })}
               />
               <Input
-                label="Bank export reference"
-                aria-label="Bank export reference"
+                label={payrollText("Bank export reference")}
+                aria-label={payrollText("Bank export reference")}
                 value={wps.reference}
                 onChange={(e) => setWps({ ...wps, reference: e.target.value })}
               />
             </div>
             {!canExportWps && (
               <p className="text-xs text-gray-500">
-                A bank export requires an approved run with eligible federal employees and no
-                confirmed disbursements.
+                {payrollText(
+                  "A bank export requires an approved run with eligible federal employees and no confirmed disbursements.",
+                )}
               </p>
             )}
             <Button
@@ -586,33 +628,36 @@ export function UaeRunDetails({
               disabled={!!busy || !canExportWps || !selectedBankFormat?.available}
               onClick={exportWps}
             >
-              Download WPS SIF
+              {payrollText("Download WPS SIF")}
             </Button>
           </fieldset>
           <fieldset id="uae-payment-reconciliation" className="space-y-3 rounded-lg border p-4">
-            <legend className="px-1 font-semibold">Payment reconciliation</legend>
+            <legend className="px-1 font-semibold">{payrollText("Payment reconciliation")}</legend>
             <p className="text-xs text-gray-500">
-              Record bank responses and actual payment evidence. Accepted or submitted files are not
-              proof that wages were paid. Use the employee’s current confirmed paid amount, not a
-              repeated payment increment.
+              {payrollText(
+                "Record bank responses and actual payment evidence. Accepted or submitted files are not proof that wages were paid. Use the employee’s current confirmed paid amount, not a repeated payment increment.",
+              )}
             </p>
             {run.payment_summary && (
               <div className="rounded bg-gray-50 p-3 text-sm dark:bg-gray-800">
                 <p>
-                  Confirmed paid: AED {filsToAed(run.payment_summary.paidAmount)} · Net due: AED{" "}
-                  {filsToAed(run.payment_summary.netDue)}
+                  {payrollText("Confirmed paid: {{value0}} · Net due: {{value1}}", {
+                    value0: formatAedAmount(run.payment_summary.paidAmount),
+                    value1: formatAedAmount(run.payment_summary.netDue),
+                  })}
                 </p>
                 <p>
-                  {run.payment_summary.fullyPaid
-                    ? "All employee wages reconciled."
-                    : "Employee wages still require reconciliation."}{" "}
-                  WPS threshold:{" "}
-                  {run.payment_summary.wpsThresholdMet == null
-                    ? "Not applicable"
-                    : run.payment_summary.wpsThresholdMet
-                      ? "Met"
-                      : "Not met"}
-                  .
+                  {payrollText("{{value0}} WPS threshold: {{value1}}.", {
+                    value0: run.payment_summary.fullyPaid
+                      ? payrollText("All employee wages reconciled.")
+                      : payrollText("Employee wages still require reconciliation."),
+                    value1:
+                      run.payment_summary.wpsThresholdMet == null
+                        ? payrollText("Not applicable")
+                        : run.payment_summary.wpsThresholdMet
+                          ? payrollText("Met")
+                          : payrollText("Not met"),
+                  })}
                 </p>
                 {run.payment_summary.warnings?.map((warning, index) => (
                   <p key={index} className="text-amber-700">
@@ -623,8 +668,8 @@ export function UaeRunDetails({
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               <SelectField
-                label="Employee"
-                aria-label="Payment employee"
+                label={payrollText("Employee")}
+                aria-label={payrollText("Payment employee")}
                 options={items.map((item) => ({
                   value: item.global_employee_id,
                   label: item.employee_name,
@@ -645,8 +690,8 @@ export function UaeRunDetails({
                 }}
               />
               <SelectField
-                label="Bank / payment status"
-                aria-label="Bank / payment status"
+                label={payrollText("Bank / payment status")}
+                aria-label={payrollText("Bank / payment status")}
                 options={["submitted", "accepted", "rejected", "paid", "refunded"].map(
                   (status) => ({ value: status, label: status[0].toUpperCase() + status.slice(1) }),
                 )}
@@ -667,29 +712,33 @@ export function UaeRunDetails({
                 }}
               />
               <Input
-                label="Bank / evidence reference"
-                aria-label="Bank / evidence reference"
+                label={payrollText("Bank / evidence reference")}
+                aria-label={payrollText("Bank / evidence reference")}
                 value={payment.reference}
                 onChange={(e) => setPayment({ ...payment, reference: e.target.value })}
               />
               <UaeMoneyField
                 label={
-                  payment.status === "refunded" ? "Amount fully reversed" : "Confirmed paid amount"
+                  payment.status === "refunded"
+                    ? payrollText("Amount fully reversed")
+                    : payrollText("Confirmed paid amount")
                 }
                 value={payment.paidAmount}
                 required
                 onChange={(paidAmount) => setPayment({ ...payment, paidAmount: paidAmount ?? NaN })}
               />
               <Input
-                label="Actual payment / refund date"
-                aria-label="Actual payment / refund date"
+                label={payrollText("Actual payment / refund date")}
+                aria-label={payrollText("Actual payment / refund date")}
                 type="date"
                 value={payment.paidOn}
                 onChange={(e) => setPayment({ ...payment, paidOn: e.target.value })}
               />
             </div>
             <Button disabled={!!busy} onClick={recordPayment}>
-              {busy === "payment" ? "Saving evidence…" : "Record bank response"}
+              {busy === "payment"
+                ? payrollText("Saving evidence…")
+                : payrollText("Record bank response")}
             </Button>
           </fieldset>
         </>

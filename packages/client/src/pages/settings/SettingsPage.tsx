@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollError } from "@/lib/payroll-copy";
 import { INDIA_PT_STATES } from "@emp-payroll/shared";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -15,11 +16,41 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 
 const TABS = [
-  { key: "organization", label: "Organization", icon: Building2 },
-  { key: "statutory", label: "Statutory", icon: Shield },
-  { key: "payroll", label: "Payroll", icon: CreditCard },
-  { key: "payouts", label: "Payouts", icon: Wallet },
-  { key: "notifications", label: "Notifications", icon: Bell },
+  {
+    key: "organization",
+    get label() {
+      return payrollText("Organization");
+    },
+    icon: Building2,
+  },
+  {
+    key: "statutory",
+    get label() {
+      return payrollText("Statutory");
+    },
+    icon: Shield,
+  },
+  {
+    key: "payroll",
+    get label() {
+      return payrollText("Payroll");
+    },
+    icon: CreditCard,
+  },
+  {
+    key: "payouts",
+    get label() {
+      return payrollText("Payouts");
+    },
+    icon: Wallet,
+  },
+  {
+    key: "notifications",
+    get label() {
+      return payrollText("Notifications");
+    },
+    icon: Bell,
+  },
 ];
 
 /** Coloured icon chip for card titles (matches the rest of the app). */
@@ -52,6 +83,7 @@ function Toggle({
   title: string;
   description?: string;
 }) {
+  usePayrollLanguage();
   return (
     <label htmlFor={id} className="flex cursor-pointer items-start gap-3">
       <input id={id} type="checkbox" defaultChecked={defaultChecked} className="peer sr-only" />
@@ -65,6 +97,7 @@ function Toggle({
 }
 
 export function SettingsPage() {
+  usePayrollLanguage();
   const [saving, setSaving] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [tab, setTab] = useState("organization");
@@ -84,9 +117,9 @@ export function SettingsPage() {
         headers: { "Content-Type": "multipart/form-data" },
       });
       await qc.invalidateQueries({ queryKey: ["org-settings", orgId] });
-      toast.success("Logo updated — it will appear on payslips");
+      toast.success(payrollText("Logo updated — it will appear on payslips"));
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Logo upload failed");
+      toast.error(payrollError(err, payrollText("Logo upload failed")));
     } finally {
       setLogoBusy(false);
     }
@@ -96,9 +129,9 @@ export function SettingsPage() {
     try {
       await api.delete("/uploads/org/logo");
       await qc.invalidateQueries({ queryKey: ["org-settings", orgId] });
-      toast.success("Logo removed");
+      toast.success(payrollText("Logo removed"));
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Failed to remove logo");
+      toast.error(payrollError(err, payrollText("Failed to remove logo")));
     } finally {
       setLogoBusy(false);
     }
@@ -186,7 +219,7 @@ export function SettingsPage() {
     // during initial onboarding. Previously we silently stripped empty
     // values and toasted "saved" even when nothing actually persisted.
     if (!orgName) {
-      toast.error("Company Name is required");
+      toast.error(payrollText("Company Name is required"));
       return;
     }
     // #156 — Registered Address is required for statutory correspondence
@@ -194,7 +227,7 @@ export function SettingsPage() {
     // see the "missing field" error ahead of the "filled but malformed"
     // error when multiple fields are wrong at once.
     if (!orgAddressStr) {
-      toast.error("Registered Address is required");
+      toast.error(payrollText("Registered Address is required"));
       return;
     }
     // #124 — Basic shape checks for PAN (AAAAA9999A) and TAN (AAAA99999A).
@@ -204,11 +237,11 @@ export function SettingsPage() {
     // and the long format-explanation message felt scolding to users who
     // were trying to type a valid value.
     if (orgPan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(orgPan)) {
-      toast.error("Not a valid PAN");
+      toast.error(payrollText("Not a valid PAN"));
       return;
     }
     if (orgTan && !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(orgTan)) {
-      toast.error("Not a valid TAN");
+      toast.error(payrollText("Not a valid TAN"));
       return;
     }
 
@@ -306,9 +339,9 @@ export function SettingsPage() {
         qc.invalidateQueries({ queryKey: ["organization", orgId] }),
         qc.invalidateQueries({ queryKey: ["org-settings", orgId] }),
       ]);
-      toast.success("Settings saved");
+      toast.success(payrollText("Settings saved"));
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Failed to save settings");
+      toast.error(payrollError(err, payrollText("Failed to save settings")));
     } finally {
       setSaving(false);
     }
@@ -317,18 +350,18 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Settings"
-        description="Organization and payroll configuration"
+        title={payrollText("Settings")}
+        description={payrollText("Organization and payroll configuration")}
         actions={
           <Button loading={saving} onClick={handleSave}>
-            Save Settings
+            {payrollText("Save Settings")}
           </Button>
         }
       />
 
       <div className="flex flex-col gap-6 lg:flex-row">
         {/* Tab nav — vertical on desktop, a scrollable pill row on mobile */}
-        <nav aria-label="Settings sections" className="lg:w-56 lg:shrink-0">
+        <nav aria-label={payrollText("Settings sections")} className="lg:w-56 lg:shrink-0">
           <ul className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white px-6 py-4 lg:flex-col lg:overflow-visible">
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -360,15 +393,19 @@ export function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <SectionIcon icon={Building2} /> Organization
+                  <SectionIcon icon={Building2} /> {payrollText("Organization")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <Input id="org_name" label="Company Name" defaultValue={org?.name || ""} />
+                  <Input
+                    id="org_name"
+                    label={payrollText("Company Name")}
+                    defaultValue={org?.name || ""}
+                  />
                   <Input
                     id="org_legal"
-                    label="Legal Name"
+                    label={payrollText("Legal Name")}
                     defaultValue={org?.legalName || org?.legal_name || ""}
                     disabled
                   />
@@ -376,7 +413,7 @@ export function SettingsPage() {
                     id="org_pan"
                     label="PAN"
                     defaultValue={org?.pan || ""}
-                    placeholder="ABCDE1234F"
+                    placeholder={payrollText("ABCDE1234F")}
                     maxLength={10}
                     style={{ textTransform: "uppercase" }}
                   />
@@ -384,19 +421,19 @@ export function SettingsPage() {
                     id="org_tan"
                     label="TAN"
                     defaultValue={org?.tan || ""}
-                    placeholder="ABCD12345E"
+                    placeholder={payrollText("ABCD12345E")}
                     maxLength={10}
                     style={{ textTransform: "uppercase" }}
                   />
                   <Input id="org_gstin" label="GSTIN" defaultValue={org?.gstin || ""} />
                   <Input
                     id="org_address"
-                    label="Registered Address"
+                    label={payrollText("Registered Address")}
                     defaultValue={addressDisplay}
                   />
                   <SelectField
                     id="org_state"
-                    label="State (for PT)"
+                    label={payrollText("State (for PT)")}
                     defaultValue={org?.state || "KA"}
                     options={INDIA_PT_STATES}
                   />
@@ -404,21 +441,24 @@ export function SettingsPage() {
 
                 {/* Company logo — reflected on every payslip for this org */}
                 <div className="mt-6 border-t border-gray-100 pt-5">
-                  <p className="mb-1 text-sm font-medium text-gray-700">Company Logo</p>
+                  <p className="mb-1 text-sm font-medium text-gray-700">
+                    {payrollText("Company Logo")}
+                  </p>
                   <p className="mb-3 text-xs text-gray-500">
-                    Shown at the top of every payslip for this organization. PNG, JPG, or SVG up to
-                    4MB.
+                    {payrollText(
+                      "Shown at the top of every payslip for this organization. PNG, JPG, or SVG up to 4MB.",
+                    )}
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex h-16 w-40 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50">
                       {logoSrc ? (
                         <img
                           src={logoSrc}
-                          alt="Company logo"
+                          alt={payrollText("Company logo")}
                           className="max-h-14 max-w-[150px] object-contain"
                         />
                       ) : (
-                        <span className="text-xs text-gray-400">No logo</span>
+                        <span className="text-xs text-gray-400">{payrollText("No logo")}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -428,7 +468,7 @@ export function SettingsPage() {
                         ) : (
                           <Upload className="h-4 w-4" />
                         )}
-                        {logoSrc ? "Replace logo" : "Upload logo"}
+                        {logoSrc ? payrollText("Replace logo") : payrollText("Upload logo")}
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif"
@@ -449,7 +489,7 @@ export function SettingsPage() {
                           disabled={logoBusy}
                           onClick={removeLogo}
                         >
-                          <Trash2 className="h-4 w-4" /> Remove
+                          <Trash2 className="h-4 w-4" /> {payrollText("Remove")}
                         </Button>
                       )}
                     </div>
@@ -463,15 +503,15 @@ export function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <SectionIcon icon={Shield} className="bg-amber-50 text-amber-600" /> Statutory
-                  Registration
+                  <SectionIcon icon={Shield} className="bg-amber-50 text-amber-600" />{" "}
+                  {payrollText("Statutory Registration")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <Input
                     id="pf_estab"
-                    label="PF Establishment Code"
+                    label={payrollText("PF Establishment Code")}
                     defaultValue={
                       org?.pfEstablishmentCode ||
                       org?.pf_establishment_code ||
@@ -481,7 +521,7 @@ export function SettingsPage() {
                   />
                   <Input
                     id="esi_estab"
-                    label="ESI Code"
+                    label={payrollText("ESI Code")}
                     defaultValue={
                       org?.esiEstablishmentCode ||
                       org?.esi_establishment_code ||
@@ -503,38 +543,39 @@ export function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <SectionIcon icon={CreditCard} className="bg-sky-50 text-sky-600" /> Payment
+                  <SectionIcon icon={CreditCard} className="bg-sky-50 text-sky-600" />{" "}
+                  {payrollText("Payment")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <SelectField
                     id="pay_frequency"
-                    label="Pay Frequency"
+                    label={payrollText("Pay Frequency")}
                     defaultValue={settings?.payFrequency || "monthly"}
                     options={[
-                      { value: "monthly", label: "Monthly" },
-                      { value: "bi_weekly", label: "Bi-weekly" },
-                      { value: "weekly", label: "Weekly" },
+                      { value: "monthly", label: payrollText("Monthly") },
+                      { value: "bi_weekly", label: payrollText("Bi-weekly") },
+                      { value: "weekly", label: payrollText("Weekly") },
                     ]}
                   />
                   <Input
                     id="pay_day"
-                    label="Pay Day (day of month)"
+                    label={payrollText("Pay Day (day of month)")}
                     type="number"
                     defaultValue={settings?.payDay?.toString() || "7"}
                   />
                   <SelectField
                     id="currency"
-                    label="Currency"
+                    label={payrollText("Currency")}
                     defaultValue={org?.currency || "INR"}
                     options={[
-                      { value: "INR", label: "INR — Indian Rupee" },
-                      { value: "USD", label: "USD — US Dollar" },
-                      { value: "EUR", label: "EUR — Euro" },
-                      { value: "GBP", label: "GBP — British Pound" },
-                      { value: "AED", label: "AED — UAE Dirham" },
-                      { value: "SGD", label: "SGD — Singapore Dollar" },
+                      { value: "INR", label: payrollText("INR — Indian Rupee") },
+                      { value: "USD", label: payrollText("USD — US Dollar") },
+                      { value: "EUR", label: payrollText("EUR — Euro") },
+                      { value: "GBP", label: payrollText("GBP — British Pound") },
+                      { value: "AED", label: payrollText("AED — UAE Dirham") },
+                      { value: "SGD", label: payrollText("SGD — Singapore Dollar") },
                     ]}
                   />
                   {/* Migration 035 — controls the working-days denominator the
@@ -543,19 +584,22 @@ export function SettingsPage() {
                   <div>
                     <SelectField
                       id="working_days_basis"
-                      label="Working Days Basis"
+                      label={payrollText("Working Days Basis")}
                       defaultValue={
                         settings?.includeWeekendsInWorkingDays ? "all_days" : "weekdays"
                       }
                       options={[
-                        { value: "weekdays", label: "Weekdays only (Mon–Fri)" },
-                        { value: "all_days", label: "Include weekends (all calendar days)" },
+                        { value: "weekdays", label: payrollText("Weekdays only (Mon–Fri)") },
+                        {
+                          value: "all_days",
+                          label: payrollText("Include weekends (all calendar days)"),
+                        },
                       ]}
                     />
                     <p className="mt-1 text-xs text-gray-500">
-                      Sets the Total Working Days each payroll run divides present / paid days by.
-                      With "Include weekends", Sat/Sun count as paid rest days — they're never
-                      treated as Loss of Pay. Holidays are subtracted either way.
+                      {payrollText(
+                        'Sets the Total Working Days each payroll run divides present / paid days by. With "Include weekends", Sat/Sun count as paid rest days — they\'re never treated as Loss of Pay. Holidays are subtracted either way.',
+                      )}
                     </p>
                   </div>
                 </div>
@@ -572,7 +616,8 @@ export function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <SectionIcon icon={Bell} className="bg-purple-50 text-purple-600" /> Notifications
+                  <SectionIcon icon={Bell} className="bg-purple-50 text-purple-600" />{" "}
+                  {payrollText("Notifications")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -580,15 +625,19 @@ export function SettingsPage() {
                   {[
                     {
                       id: "notify_payslip",
-                      label: "Email payslips to employees after payroll approval",
+                      label: payrollText("Email payslips to employees after payroll approval"),
                       checked: true,
                     },
                     {
                       id: "notify_tax",
-                      label: "Notify employees of tax regime selection deadline",
+                      label: payrollText("Notify employees of tax regime selection deadline"),
                       checked: true,
                     },
-                    { id: "notify_pf", label: "Alert when PF/ESI filing is due", checked: false },
+                    {
+                      id: "notify_pf",
+                      label: payrollText("Alert when PF/ESI filing is due"),
+                      checked: false,
+                    },
                   ].map((item) => (
                     <Toggle
                       key={item.id}
@@ -643,6 +692,7 @@ function presetFor(settings: any): PfPreset {
 }
 
 function StatutoryOverridesCard({ settings }: { settings: any }) {
+  usePayrollLanguage();
   const initialPreset = presetFor(settings);
   const [preset, setPreset] = useState<PfPreset>(initialPreset);
   // The three knobs as React state. When a preset is picked, we set the
@@ -682,24 +732,27 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <SectionIcon icon={Shield} className="bg-amber-50 text-amber-600" /> Statutory Overrides
+          <SectionIcon icon={Shield} className="bg-amber-50 text-amber-600" />{" "}
+          {payrollText("Statutory Overrides")}
         </CardTitle>
         <p className="text-sm text-gray-500">
-          Pick how PF should be calculated for your organization. Most companies use one of the two
-          named presets — open <strong>Custom</strong> only if you need to tune the rate or rupee
-          cap independently.
+          {payrollText(
+            "Choose a PF calculation preset. Most organizations use a named preset; select Custom only to adjust the rate or rupee cap independently.",
+          )}
         </p>
       </CardHeader>
       <CardContent>
         {/* PF preset picker */}
         <div className="space-y-3">
-          <label className="block text-sm font-medium text-gray-700">PF Calculation Method</label>
+          <label className="block text-sm font-medium text-gray-700">
+            {payrollText("PF Calculation Method")}
+          </label>
           <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-            <p className="font-semibold">Current PF wage ceiling: ₹25,000/month</p>
+            <p className="font-semibold">{payrollText("Current PF wage ceiling: ₹25,000/month")}</p>
             <p className="mt-1">
-              Effective 17 September 2026. At the standard 12% rate, employee PF is up to
-              ₹3,000/month on capped PF wages. This is the contribution amount, not the wage
-              ceiling.
+              {payrollText(
+                "Effective 17 September 2026. At the standard 12% rate, employee PF is up to ₹3,000/month on capped PF wages. This is the contribution amount, not the wage ceiling.",
+              )}
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -707,18 +760,22 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
               [
                 {
                   key: "statutory",
-                  title: "Statutory minimum",
-                  body: "12% of PF wages, capped at ₹25,000/month: up to ₹3,000 employee PF for a full month under the revised ceiling.",
+                  title: payrollText("Statutory minimum"),
+                  body: payrollText(
+                    "12% of PF wages, capped at ₹25,000/month: up to ₹3,000 employee PF for a full month under the revised ceiling.",
+                  ),
                 },
                 {
                   key: "full_basic",
-                  title: "On Full Basic",
-                  body: "12% of actual PF wages, without the EPF wage ceiling. EPS and EDLI retain their statutory ceilings.",
+                  title: payrollText("On Full Basic"),
+                  body: payrollText(
+                    "12% of actual PF wages, without the EPF wage ceiling. EPS and EDLI retain their statutory ceilings.",
+                  ),
                 },
                 {
                   key: "custom",
-                  title: "Custom",
-                  body: "Tune rate, wage basis and rupee cap independently below.",
+                  title: payrollText("Custom"),
+                  body: payrollText("Tune rate, wage basis and rupee cap independently below."),
                 },
               ] as Array<{ key: PfPreset; title: string; body: string }>
             ).map((opt) => (
@@ -749,23 +806,26 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
           <div>
             <SelectField
               id="pf_wage_mode"
-              label="Wage Basis"
+              label={payrollText("Wage Basis")}
               value={wageMode}
               onChange={(e: any) => {
                 setWageMode(e.target.value);
                 if (preset !== "custom") setPreset("custom");
               }}
               options={[
-                { value: "", label: "Use statutory ceiling (currently ₹25,000)" },
-                { value: "ceiling", label: "Restrict to statutory ceiling (currently ₹25,000)" },
-                { value: "actual", label: "Apply to actual PF wages" },
+                { value: "", label: payrollText("Use statutory ceiling (currently ₹25,000)") },
+                {
+                  value: "ceiling",
+                  label: payrollText("Restrict to statutory ceiling (currently ₹25,000)"),
+                },
+                { value: "actual", label: payrollText("Apply to actual PF wages") },
               ]}
             />
           </div>
           <div>
             <Input
               id="pf_default_rate"
-              label="Rate (%)"
+              label={payrollText("Rate (%)")}
               type="number"
               step="0.01"
               min="0"
@@ -781,11 +841,11 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
           <div>
             <Input
               id="pf_max_contribution"
-              label="Employee contribution cap (₹/month)"
+              label={payrollText("Employee contribution cap (₹/month)")}
               type="number"
               step="1"
               min="0"
-              placeholder="Blank = statutory rules only"
+              placeholder={payrollText("Blank = statutory rules only")}
               value={maxCap}
               onChange={(e) => {
                 setMaxCap(e.target.value);
@@ -800,16 +860,17 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
             CTC is interpreted, not how PF is computed. */}
         <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
           <p className="mb-3 text-xs text-gray-600">
-            Historical payroll uses the ₹15,000 wage ceiling before 17 September 2026. September
-            2026 uses the earlier ceiling for 1–16 September and the revised ceiling for 17–30
-            September. From 17 September, custom caps cannot reduce contributions below the
-            statutory minimum. Employer contributions are not employee wage deductions.
+            {payrollText(
+              "Historical payroll uses the ₹15,000 wage ceiling before 17 September 2026. September 2026 uses the earlier ceiling for 1–16 September and the revised ceiling for 17–30 September. From 17 September, custom caps cannot reduce contributions below the statutory minimum. Employer contributions are not employee wage deductions.",
+            )}
           </p>
           <Toggle
             id="employer_pf_in_ctc"
             defaultChecked={!!settings?.employerPfInCtc}
-            title="Employer PF / ESI is included in CTC"
-            description="When enabled, the agreed CTC is split into gross earnings and employer PF, ESI, EDLI and admin contributions. Employee PF and other employee deductions are then deducted from gross earnings to calculate net pay. When disabled, employer contributions are paid on top of gross earnings."
+            title={payrollText("Employer PF / ESI is included in CTC")}
+            description={payrollText(
+              "When enabled, the agreed CTC is split into gross earnings and employer PF, ESI, EDLI and admin contributions. Employee PF and other employee deductions are then deducted from gross earnings to calculate net pay. When disabled, employer contributions are paid on top of gross earnings.",
+            )}
           />
         </div>
 
@@ -820,23 +881,28 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
             engine default); the parent also remounts this card via `key`
             once settings arrive. */}
         <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <p className="text-sm font-medium text-gray-900">Employer EPF Charges</p>
+          <p className="text-sm font-medium text-gray-900">{payrollText("Employer EPF Charges")}</p>
           <p className="mt-1 text-xs text-gray-500">
-            EDLI and PF Admin are employer-side charges added on top of EPF. Untick to exclude them
-            for organisations that don't pay them (e.g. exempted / trust-managed PF setups).
+            {payrollText(
+              "EDLI and PF Admin are employer-side charges added on top of EPF. Untick to exclude them for organisations that don't pay them (e.g. exempted / trust-managed PF setups).",
+            )}
           </p>
           <div className="mt-3 space-y-3">
             <Toggle
               id="pf_edli_enabled"
               defaultChecked={settings?.pfEdliEnabled !== false}
-              title="Include EDLI charges (0.5%)"
-              description="Employees' Deposit Linked Insurance — 0.5% of PF wages, paid by the employer."
+              title={payrollText("Include EDLI charges (0.5%)")}
+              description={payrollText(
+                "Employees' Deposit Linked Insurance — 0.5% of PF wages, paid by the employer.",
+              )}
             />
             <Toggle
               id="pf_admin_enabled"
               defaultChecked={settings?.pfAdminEnabled !== false}
-              title="Include PF Admin charges (0.5%)"
-              description="EPFO administrative charges — 0.5% of PF wages, paid by the employer."
+              title={payrollText("Include PF Admin charges (0.5%)")}
+              description={payrollText(
+                "EPFO administrative charges — 0.5% of PF wages, paid by the employer.",
+              )}
             />
           </div>
         </div>
@@ -846,8 +912,10 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
           <Toggle
             id="pt_disabled"
             defaultChecked={!!settings?.ptDisabled}
-            title="Disable Professional Tax for all employees"
-            description="When on, no Professional Tax is deducted for ANY employee in this organisation, regardless of per-employee settings. Use this for states with no PT (e.g. Delhi, Haryana) or if your org doesn't withhold PT. Off (default) keeps PT computing per the state slab."
+            title={payrollText("Disable Professional Tax for all employees")}
+            description={payrollText(
+              "When on, no Professional Tax is deducted for ANY employee in this organisation, regardless of per-employee settings. Use this for states with no PT (e.g. Delhi, Haryana) or if your org doesn't withhold PT. Off (default) keeps PT computing per the state slab.",
+            )}
           />
         </div>
 
@@ -856,33 +924,35 @@ function StatutoryOverridesCard({ settings }: { settings: any }) {
           <div>
             <Input
               id="esi_ceiling"
-              label="ESI Wage Ceiling (₹/month)"
+              label={payrollText("ESI Wage Ceiling (₹/month)")}
               type="number"
               step="1"
               min="0"
-              placeholder="21000 — blank = use ₹21,000 default"
+              placeholder={payrollText("21000 — blank = use ₹21,000 default")}
               defaultValue={settings?.esiWageCeiling != null ? String(settings.esiWageCeiling) : ""}
             />
             <p className="mt-1 text-xs text-gray-500">
-              Employees with monthly gross above this ceiling are NOT eligible for ESI. Statutory:
-              ₹21,000.
+              {payrollText(
+                "Employees with monthly gross above this ceiling are NOT eligible for ESI. Statutory: ₹21,000.",
+              )}
             </p>
           </div>
           <div>
             <SelectField
               id="rounding_policy"
-              label="Payslip Rounding"
+              label={payrollText("Payslip Rounding")}
               defaultValue={settings?.roundingPolicy || ""}
               options={[
-                { value: "", label: "Use default (no rounding)" },
-                { value: "nearest_1", label: "Round to nearest ₹1" },
-                { value: "nearest_10", label: "Round to nearest ₹10" },
-                { value: "nearest_100", label: "Round to nearest ₹100" },
+                { value: "", label: payrollText("Use default (no rounding)") },
+                { value: "nearest_1", label: payrollText("Round to nearest ₹1") },
+                { value: "nearest_10", label: payrollText("Round to nearest ₹10") },
+                { value: "nearest_100", label: payrollText("Round to nearest ₹100") },
               ]}
             />
             <p className="mt-1 text-xs text-gray-500">
-              Applied to the gross + total deductions on each payslip; per-component line items stay
-              at exact paise precision so the math still adds up.
+              {payrollText(
+                "Applied to the gross + total deductions on each payslip; per-component line items stay at exact paise precision so the math still adds up.",
+              )}
             </p>
           </div>
         </div>

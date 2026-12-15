@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollLocale } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
@@ -13,23 +14,8 @@ import { Download, FileText, Shield, Building2, IndianRupee, Loader2 } from "luc
 import toast from "react-hot-toast";
 import { getIndiaPFDueDate } from "@emp-payroll/shared";
 
-const MONTHS = [
-  "",
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
 export function ReportsPage() {
+  usePayrollLanguage();
   const { data: runsRes, isLoading } = usePayrollRuns();
   // Statutory returns (PF ECR / ESI / PT / TDS) are derivable from a run's
   // payslips the moment it's COMPUTED — they don't require the run to be
@@ -55,7 +41,7 @@ export function ReportsPage() {
 
   async function downloadReport(type: string) {
     if (!runId) {
-      toast.error("Select a payroll run first");
+      toast.error(payrollText("Select a payroll run first"));
       return;
     }
     try {
@@ -69,7 +55,7 @@ export function ReportsPage() {
       a.download = `${type}-report.${ext}`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success(`${type.toUpperCase()} report downloaded`);
+      toast.success(payrollText("{{value0}} report downloaded", { value0: type.toUpperCase() }));
       if (type === "pf" && headers["x-pf-admin-charges-due"] != null) {
         toast(
           `Establishment PF administration charge due: ${formatCurrency(Number(headers["x-pf-admin-charges-due"]))}`,
@@ -85,9 +71,13 @@ export function ReportsPage() {
           body = null;
         }
       }
-      toast.error(body?.error?.message || `Failed to generate ${type.toUpperCase()} report`, {
-        duration: 8000,
-      });
+      toast.error(
+        body?.error?.message ||
+          payrollText("Failed to generate {{value0}} report", { value0: type.toUpperCase() }),
+        {
+          duration: 8000,
+        },
+      );
     }
   }
 
@@ -102,22 +92,28 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Statutory Reports"
-        description="Generate PF, ESI, PT, and TDS returns for compliance filing"
+        title={payrollText("Statutory Reports")}
+        description={payrollText("Generate PF, ESI, PT, and TDS returns for compliance filing")}
       />
 
       {/* Run selector */}
       <Card>
         <CardContent className="py-4">
           <div className="flex items-center gap-4">
-            <span className="text-sm font-medium text-gray-700">Payroll Run:</span>
+            <span className="text-sm font-medium text-gray-700">{payrollText("Payroll Run:")}</span>
             <SelectField
               id="run"
               value={runId}
               onChange={(e) => setSelectedRun(e.target.value)}
               options={runs.map((r: any) => ({
                 value: r.id,
-                label: `${MONTHS[r.month]} ${r.year} — ${r.employee_count} employees`,
+                label: payrollText("{{value0}} {{value1}} — {{value2}} employees", {
+                  value0: new Intl.DateTimeFormat(payrollLocale(), { month: "long" }).format(
+                    new Date(r.year, r.month - 1, 1),
+                  ),
+                  value1: r.year,
+                  value2: r.employee_count,
+                }),
               }))}
               className="w-80"
             />
@@ -132,10 +128,13 @@ export function ReportsPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <FileText className="mx-auto h-12 w-12 text-gray-300" />
-            <p className="mt-4 text-gray-500">No computed payroll runs yet</p>
+            <p className="mt-4 text-gray-500">{payrollText("No computed payroll runs yet")}</p>
             <p className="mt-1 text-sm text-gray-400">
-              Create and <span className="font-medium">Compute</span> a payroll run (Payroll → Runs)
-              to generate statutory reports — approval isn't required.
+              {payrollText("Create and")}
+              <span className="font-medium">{payrollText("Compute")}</span>{" "}
+              {payrollText(
+                "a payroll run (Payroll → Runs) to generate statutory reports — approval isn't required.",
+              )}
             </p>
           </CardContent>
         </Card>
@@ -145,33 +144,38 @@ export function ReportsPage() {
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <ReportCard
               icon={Shield}
-              title="PF ECR"
+              title={payrollText("PF ECR")}
               description={
                 selectedRunData
-                  ? `Electronic Challan cum Return. Filing/payment due: ${getIndiaPFDueDate(Number(selectedRunData.year), Number(selectedRunData.month))}.`
-                  : "Electronic Challan cum Return for EPFO filing"
+                  ? payrollText("Electronic Challan cum Return. Filing/payment due: {{value0}}.", {
+                      value0: getIndiaPFDueDate(
+                        Number(selectedRunData.year),
+                        Number(selectedRunData.month),
+                      ),
+                    })
+                  : payrollText("Electronic Challan cum Return for EPFO filing")
               }
               format="TXT (ECR Format)"
               onDownload={() => downloadReport("pf")}
             />
             <ReportCard
               icon={Building2}
-              title="ESI Return"
-              description="Monthly contribution statement for ESIC"
+              title={payrollText("ESI Return")}
+              description={payrollText("Monthly contribution statement for ESIC")}
               format="CSV"
               onDownload={() => downloadReport("esi")}
             />
             <ReportCard
               icon={IndianRupee}
-              title="PT Return"
-              description="Professional Tax return for state filing"
+              title={payrollText("PT Return")}
+              description={payrollText("Professional Tax return for state filing")}
               format="CSV"
               onDownload={() => downloadReport("pt")}
             />
             <ReportCard
               icon={FileText}
-              title="Bank Transfer"
-              description="NEFT/RTGS salary transfer file"
+              title={payrollText("Bank Transfer")}
+              description={payrollText("NEFT/RTGS salary transfer file")}
               format="CSV"
               onDownload={() => downloadReport("bank-file")}
             />
@@ -181,8 +185,14 @@ export function ReportsPage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                TDS Summary —{" "}
-                {selectedRunData ? `${MONTHS[selectedRunData.month]} ${selectedRunData.year}` : ""}
+                {payrollText("TDS Summary — {{value0}}", {
+                  value0: selectedRunData
+                    ? new Intl.DateTimeFormat(payrollLocale(), {
+                        month: "long",
+                        year: "numeric",
+                      }).format(new Date(selectedRunData.year, selectedRunData.month - 1, 1))
+                    : "",
+                })}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -190,29 +200,32 @@ export function ReportsPage() {
                 columns={[
                   {
                     key: "name",
-                    header: "Employee",
+                    header: payrollText("Employee"),
                     render: (r: any) => (
                       <div>
                         <p className="font-medium text-gray-900">{r.name}</p>
                         <p className="text-xs text-gray-500">
-                          {r.employeeCode} &middot; PAN: {r.pan}
+                          {payrollText("{{value0}} · PAN: {{value1}}", {
+                            value0: r.employeeCode,
+                            value1: r.pan,
+                          })}
                         </p>
                       </div>
                     ),
                   },
                   {
                     key: "grossSalary",
-                    header: "Gross Salary",
+                    header: payrollText("Gross Salary"),
                     render: (r: any) => formatCurrency(r.grossSalary),
                   },
                   {
                     key: "tdsDeducted",
-                    header: "TDS Deducted",
+                    header: payrollText("TDS Deducted"),
                     render: (r: any) => (
                       <span
                         className={r.tdsDeducted > 0 ? "font-medium text-red-600" : "text-gray-400"}
                       >
-                        {r.tdsDeducted > 0 ? formatCurrency(r.tdsDeducted) : "Nil"}
+                        {r.tdsDeducted > 0 ? formatCurrency(r.tdsDeducted) : payrollText("Nil")}
                       </span>
                     ),
                   },
@@ -241,6 +254,7 @@ function ReportCard({
   format: string;
   onDownload: () => void;
 }) {
+  usePayrollLanguage();
   return (
     <Card className="flex flex-col">
       <CardContent className="flex flex-1 flex-col py-5">
@@ -252,7 +266,7 @@ function ReportCard({
         <div className="mt-3 flex items-center justify-between">
           <Badge variant="draft">{format}</Badge>
           <Button variant="outline" size="sm" onClick={onDownload}>
-            <Download className="h-3 w-3" /> Download
+            <Download className="h-3 w-3" /> {payrollText("Download")}
           </Button>
         </div>
       </CardContent>

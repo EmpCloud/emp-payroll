@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -184,7 +185,7 @@ export function LoansPage() {
       qc.invalidateQueries({ queryKey: ["loans-summary-active"] });
       qc.invalidateQueries({ queryKey: ["loans-summary-completed"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("loansPage.messages.failed"));
+      toast.error(payrollError(err, t("loansPage.messages.failed")));
     } finally {
       setCreating(false);
     }
@@ -198,7 +199,7 @@ export function LoansPage() {
       qc.invalidateQueries({ queryKey: ["loans-summary-active"] });
       qc.invalidateQueries({ queryKey: ["loans-summary-completed"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("loansPage.messages.failed"));
+      toast.error(payrollError(err, t("loansPage.messages.failed")));
     }
   }
 
@@ -265,7 +266,7 @@ export function LoansPage() {
       qc.invalidateQueries({ queryKey: ["loans-summary-active"] });
       qc.invalidateQueries({ queryKey: ["loans-summary-completed"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("loansPage.messages.updateFailed"));
+      toast.error(payrollError(err, t("loansPage.messages.updateFailed")));
     } finally {
       setEditing(false);
     }
@@ -283,7 +284,7 @@ export function LoansPage() {
       qc.invalidateQueries({ queryKey: ["loans-summary-completed"] });
       setDeleteTarget(null);
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("loansPage.messages.deleteFailed"));
+      toast.error(payrollError(err, t("loansPage.messages.deleteFailed")));
     } finally {
       setDeleting(false);
     }

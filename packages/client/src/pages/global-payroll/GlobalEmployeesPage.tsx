@@ -1,3 +1,4 @@
+import { payrollText, payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -296,11 +297,12 @@ export function GlobalEmployeesPage() {
       if (editingId) qc.invalidateQueries({ queryKey: ["global-employee", editingId] });
     } catch (err: any) {
       toast.error(
-        err.response?.data?.error?.message ||
-          err.message ||
-          (editingId
+        payrollError(
+          err,
+          editingId
             ? t("globalEmployeesPage.messages.updateFailed")
-            : t("globalEmployeesPage.messages.addFailed")),
+            : t("globalEmployeesPage.messages.addFailed"),
+        ),
       );
     } finally {
       setSaving(false);
@@ -321,9 +323,7 @@ export function GlobalEmployeesPage() {
       qc.invalidateQueries({ queryKey: ["global-employees"] });
       qc.invalidateQueries({ queryKey: ["global-dashboard"] });
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.error?.message || t("globalEmployeesPage.messages.terminateFailed"),
-      );
+      toast.error(payrollError(err, t("globalEmployeesPage.messages.terminateFailed")));
     } finally {
       setTerminatingId(null);
     }
@@ -620,7 +620,9 @@ export function GlobalEmployeesPage() {
 
           {isUae && (
             <fieldset className="space-y-3 rounded-lg border p-4">
-              <legend className="px-1 font-semibold">UAE payroll configuration</legend>
+              <legend className="px-1 font-semibold">
+                {payrollText("UAE payroll configuration")}
+              </legend>
               <UaeEmployeeLink
                 key={editingId || "new"}
                 value={linkedUserId}
@@ -628,8 +630,8 @@ export function GlobalEmployeesPage() {
               />
               {editingId && (
                 <Input
-                  label="Recorded employment end date (for final settlement)"
-                  aria-label="Recorded employment end date"
+                  label={payrollText("Recorded employment end date (for final settlement)")}
+                  aria-label={payrollText("Recorded employment end date")}
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
@@ -640,14 +642,15 @@ export function GlobalEmployeesPage() {
               ) : (
                 <>
                   <p className="text-sm text-amber-800">
-                    Needs configuration before payroll. The monthly salary total is calculated from
-                    the UAE basic salary and fixed allowances.
+                    {payrollText(
+                      "Needs configuration before payroll. The monthly salary total is calculated from the UAE basic salary and fixed allowances.",
+                    )}
                   </p>
                   <Button
                     variant="outline"
                     onClick={() => setUaeProfile(newUaeProfile(form.startDate))}
                   >
-                    Configure UAE payroll
+                    {payrollText("Configure UAE payroll")}
                   </Button>
                 </>
               )}

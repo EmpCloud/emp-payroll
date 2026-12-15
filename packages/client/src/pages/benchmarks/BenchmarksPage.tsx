@@ -1,3 +1,4 @@
+import { payrollError } from "@/lib/payroll-copy";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -112,7 +113,7 @@ export function BenchmarksPage() {
       closeModal();
       qc.invalidateQueries({ queryKey: ["benchmarks"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("benchmarksPage.messages.failed"));
+      toast.error(payrollError(err, t("benchmarksPage.messages.failed")));
     } finally {
       setCreating(false);
     }
@@ -124,7 +125,7 @@ export function BenchmarksPage() {
       toast.success(t("benchmarksPage.messages.deleted"));
       qc.invalidateQueries({ queryKey: ["benchmarks"] });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || t("benchmarksPage.messages.failed"));
+      toast.error(payrollError(err, t("benchmarksPage.messages.failed")));
     }
   }
 

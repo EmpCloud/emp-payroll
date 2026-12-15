@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollEnum, payrollError } from "@/lib/payroll-copy";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -45,6 +46,7 @@ export function RazorpayDisbursePanel({
   runStatus: string;
   orgId: string;
 }) {
+  usePayrollLanguage();
   const qc = useQueryClient();
   const [disbursing, setDisbursing] = useState(false);
   const [retrying, setRetrying] = useState<string | null>(null);
@@ -80,20 +82,23 @@ export function RazorpayDisbursePanel({
   };
 
   async function handleDisburse() {
-    if (!confirm("Push every payslip on this run to Razorpay as a queued payout?")) return;
+    if (!confirm(payrollText("Push every payslip on this run to Razorpay as a queued payout?")))
+      return;
     setDisbursing(true);
     try {
       const res: any = await apiPost(`/payroll/${runId}/disburse`, {});
       const d = res?.data || {};
       toast.success(
-        `Razorpay batch: ${d.queued || 0} queued${d.skipped ? `, ${d.skipped} skipped` : ""}${
-          d.errors ? `, ${d.errors} failed` : ""
-        }.`,
+        payrollText("Razorpay batch: queued {{value0}}, skipped {{value1}}, failed {{value2}}.", {
+          value0: d.queued || 0,
+          value1: d.skipped || 0,
+          value2: d.errors || 0,
+        }),
         { duration: 6000 },
       );
       await qc.invalidateQueries({ queryKey: ["run-payouts", runId] });
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Razorpay disbursement failed");
+      toast.error(payrollError(err, payrollText("Razorpay disbursement failed")));
     } finally {
       setDisbursing(false);
     }
@@ -103,10 +108,10 @@ export function RazorpayDisbursePanel({
     setRetrying(payoutId);
     try {
       await apiPost(`/payroll/${runId}/payouts/${payoutId}/retry`, {});
-      toast.success("Retry submitted");
+      toast.success(payrollText("Retry submitted"));
       await qc.invalidateQueries({ queryKey: ["run-payouts", runId] });
     } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || "Retry failed");
+      toast.error(payrollError(err, payrollText("Retry failed")));
     } finally {
       setRetrying(null);
     }
@@ -117,14 +122,24 @@ export function RazorpayDisbursePanel({
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
-            <Banknote className="h-5 w-5" /> RazorpayX Disbursement
+            <Banknote className="h-5 w-5" /> {payrollText("RazorpayX Disbursement")}
           </CardTitle>
           <div className="flex flex-wrap items-center gap-3">
             {counts.total > 0 && (
               <span className="flex items-center gap-2 text-xs text-gray-500">
-                <Badge variant="approved">{counts.processed} processed</Badge>
-                {counts.queued > 0 && <Badge variant="pending">{counts.queued} in flight</Badge>}
-                {counts.failed > 0 && <Badge variant="rejected">{counts.failed} failed</Badge>}
+                <Badge variant="approved">
+                  {payrollText("{{value0}} processed", { value0: counts.processed })}
+                </Badge>
+                {counts.queued > 0 && (
+                  <Badge variant="pending">
+                    {payrollText("{{value0}} in flight", { value0: counts.queued })}
+                  </Badge>
+                )}
+                {counts.failed > 0 && (
+                  <Badge variant="rejected">
+                    {payrollText("{{value0}} failed", { value0: counts.failed })}
+                  </Badge>
+                )}
               </span>
             )}
             <Button
@@ -133,12 +148,14 @@ export function RazorpayDisbursePanel({
               onClick={() => qc.invalidateQueries({ queryKey: ["run-payouts", runId] })}
               disabled={payoutsLoading}
             >
-              <RefreshCw className="h-4 w-4" /> Refresh
+              <RefreshCw className="h-4 w-4" /> {payrollText("Refresh")}
             </Button>
             {runStatus === "approved" && (
               <Button onClick={handleDisburse} disabled={disbursing}>
                 {disbursing && <Loader2 className="h-4 w-4 animate-spin" />}
-                {counts.total === 0 ? "Disburse via Razorpay" : "Re-run / fill gaps"}
+                {counts.total === 0
+                  ? payrollText("Disburse via Razorpay")
+                  : payrollText("Re-run / fill gaps")}
               </Button>
             )}
           </div>
@@ -146,9 +163,9 @@ export function RazorpayDisbursePanel({
       </CardHeader>
       <CardContent>
         <p className="mb-4 text-xs text-gray-500">
-          Each payslip is pushed to Razorpay as a queued payout. Approve them on the RazorpayX
-          dashboard for the bank transfer to fire. Status here updates automatically as Razorpay's
-          webhook events arrive.
+          {payrollText(
+            "Each payslip is pushed to Razorpay as a queued payout. Approve them on the RazorpayX dashboard for the bank transfer to fire. Status here updates automatically as Razorpay's webhook events arrive.",
+          )}
         </p>
 
         {payoutsLoading && payouts.length === 0 ? (
@@ -158,19 +175,19 @@ export function RazorpayDisbursePanel({
         ) : payouts.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-gray-500">
             <Banknote className="h-8 w-8 text-gray-300" />
-            <p>No payouts yet. Click "Disburse via Razorpay" to push this run.</p>
+            <p>{payrollText('No payouts yet. Click "Disburse via Razorpay" to push this run.')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-gray-200">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
-                  <th className="px-4 py-3 text-left">Employee</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3 text-left">Mode</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-left">Razorpay ID</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-4 py-3 text-left">{payrollText("Employee")}</th>
+                  <th className="px-4 py-3 text-right">{payrollText("Amount")}</th>
+                  <th className="px-4 py-3 text-left">{payrollText("Mode")}</th>
+                  <th className="px-4 py-3 text-left">{payrollText("Status")}</th>
+                  <th className="px-4 py-3 text-left">{payrollText("Razorpay ID")}</th>
+                  <th className="px-4 py-3 text-right">{payrollText("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -211,7 +228,7 @@ export function RazorpayDisbursePanel({
                             onClick={() => handleRetry(p.id)}
                           >
                             {retrying === p.id && <Loader2 className="h-3 w-3 animate-spin" />}
-                            Retry
+                            {payrollText("Retry")}
                           </Button>
                         ) : inflight ? (
                           <Loader2 className="ml-auto h-4 w-4 animate-spin text-gray-400" />
@@ -232,19 +249,20 @@ export function RazorpayDisbursePanel({
 }
 
 function PayoutStatusBadge({ status }: { status: string }) {
+  usePayrollLanguage();
   if (status === "processed") {
     return (
       <Badge variant="approved" className="inline-flex items-center gap-1">
-        <CheckCircle2 className="h-3 w-3" /> processed
+        <CheckCircle2 className="h-3 w-3" /> {payrollText("processed")}
       </Badge>
     );
   }
   if (status === "failed" || status === "rejected" || status === "reversed") {
     return (
       <Badge variant="rejected" className="inline-flex items-center gap-1">
-        <AlertTriangle className="h-3 w-3" /> {status}
+        <AlertTriangle className="h-3 w-3" /> {payrollEnum(status)}
       </Badge>
     );
   }
-  return <Badge variant="pending">{status}</Badge>;
+  return <Badge variant="pending">{payrollEnum(status)}</Badge>;
 }

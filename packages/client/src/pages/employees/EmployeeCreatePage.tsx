@@ -1,3 +1,4 @@
+import { payrollText, usePayrollLanguage, payrollError } from "@/lib/payroll-copy";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -28,6 +29,7 @@ const PERSON_NAME_REGEX = /^[\p{L}\s.'-]+$/u;
 const PHONE_REGEX = /^[+\d][\d\s()-]{0,19}$/;
 
 export function EmployeeCreatePage() {
+  usePayrollLanguage();
   const navigate = useNavigate();
   const mutation = useCreateEmployee();
   const { data: deptRes } = useDepartments();
@@ -47,14 +49,14 @@ export function EmployeeCreatePage() {
       today.setHours(0, 0, 0, 0);
       dob.setHours(0, 0, 0, 0);
       if (Number.isNaN(dob.getTime()) || dob.getTime() >= today.getTime()) {
-        toast.error("Date of birth must be in the past");
+        toast.error(payrollText("Date of birth must be in the past"));
         return;
       }
     }
 
     const bankName = get("bank_name");
     if (bankName && !BANK_NAME_REGEX.test(bankName)) {
-      toast.error("Bank name must only contain letters, spaces, and . , & -");
+      toast.error(payrollText("Bank name must only contain letters, spaces, and . , & -"));
       return;
     }
 
@@ -62,16 +64,16 @@ export function EmployeeCreatePage() {
     const firstName = get("first_name");
     const lastName = get("last_name");
     if (firstName && !PERSON_NAME_REGEX.test(firstName)) {
-      toast.error("First name must not contain numbers or special characters");
+      toast.error(payrollText("First name must not contain numbers or special characters"));
       return;
     }
     if (lastName && !PERSON_NAME_REGEX.test(lastName)) {
-      toast.error("Last name must not contain numbers or special characters");
+      toast.error(payrollText("Last name must not contain numbers or special characters"));
       return;
     }
     const phone = get("phone");
     if (phone && !PHONE_REGEX.test(phone)) {
-      toast.error("Phone must only contain digits, spaces, and + - ( )");
+      toast.error(payrollText("Phone must only contain digits, spaces, and + - ( )"));
       return;
     }
 
@@ -79,7 +81,7 @@ export function EmployeeCreatePage() {
     // gives an immediate, in-form error instead of a 400 from the API.
     const panRaw = get("pan").trim().toUpperCase();
     if (panRaw && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panRaw)) {
-      toast.error("PAN must match the format AAAAA9999A");
+      toast.error(payrollText("PAN must match the format AAAAA9999A"));
       return;
     }
 
@@ -89,7 +91,9 @@ export function EmployeeCreatePage() {
     const empCode = get("employee_id").trim();
     if (empCode && !/^[A-Za-z0-9._\-/]+$/.test(empCode)) {
       toast.error(
-        "Employee code may only contain letters, digits, dots, dashes, slashes or underscores",
+        payrollText(
+          "Employee code may only contain letters, digits, dots, dashes, slashes or underscores",
+        ),
       );
       return;
     }
@@ -100,7 +104,9 @@ export function EmployeeCreatePage() {
     const ifscRaw = get("ifsc").trim().toUpperCase();
     if (ifscRaw && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscRaw)) {
       toast.error(
-        "IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234).",
+        payrollText(
+          "IFSC must be 11 characters: 4 letters + '0' + 6 letters/digits (e.g. HDFC0001234).",
+        ),
       );
       return;
     }
@@ -136,20 +142,20 @@ export function EmployeeCreatePage() {
           ...readPFMembershipFields(fd),
         },
       });
-      toast.success("Employee created successfully");
+      toast.success(payrollText("Employee created successfully"));
       navigate("/employees");
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Failed to create employee");
+      toast.error(payrollError(err, payrollText("Failed to create employee")));
     }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Add Employee"
+        title={payrollText("Add Employee")}
         actions={
           <Button variant="ghost" onClick={() => navigate("/employees")}>
-            <ArrowLeft className="h-4 w-4" /> Back
+            <ArrowLeft className="h-4 w-4" /> {payrollText("Back")}
           </Button>
         }
       />
@@ -158,56 +164,63 @@ export function EmployeeCreatePage() {
         {/* Personal Info */}
         <Card>
           <CardHeader>
-            <CardTitle>Personal Information</CardTitle>
+            <CardTitle>{payrollText("Personal Information")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               <Input
                 id="first_name"
                 name="first_name"
-                label="First Name"
-                placeholder="Arjun"
+                label={payrollText("First Name")}
+                placeholder={payrollText("Arjun")}
                 required
                 // HTML5 pattern only supports ASCII ranges; the handleSubmit
                 // guard uses \p{L} regex for full i18n coverage.
                 pattern="[A-Za-z\u00C0-\u024F\s.'\-]+"
-                title="Letters, spaces, apostrophes, hyphens and periods only"
+                title={payrollText("Letters, spaces, apostrophes, hyphens and periods only")}
               />
               <Input
                 id="last_name"
                 name="last_name"
-                label="Last Name"
-                placeholder="Sharma"
+                label={payrollText("Last Name")}
+                placeholder={payrollText("Sharma")}
                 required
                 pattern="[A-Za-z\u00C0-\u024F\s.'\-]+"
-                title="Letters, spaces, apostrophes, hyphens and periods only"
+                title={payrollText("Letters, spaces, apostrophes, hyphens and periods only")}
               />
               <Input
                 id="email"
                 name="email"
-                label="Email"
+                label={payrollText("Email")}
                 type="email"
-                placeholder="arjun@company.com"
+                placeholder={payrollText("arjun@company.com")}
                 required
               />
               <Input
                 id="phone"
                 name="phone"
-                label="Phone"
+                label={payrollText("Phone")}
                 placeholder="+91 98765 43210"
                 pattern="[+0-9][0-9\s()\-]{0,19}"
-                title="Digits, spaces, + - ( ) only"
+                title={payrollText("Digits, spaces, + - ( ) only")}
               />
-              <Input id="dob" name="dob" label="Date of Birth" type="date" max={maxDob} required />
+              <Input
+                id="dob"
+                name="dob"
+                label={payrollText("Date of Birth")}
+                type="date"
+                max={maxDob}
+                required
+              />
               <SelectField
                 id="gender"
                 name="gender"
-                label="Gender"
+                label={payrollText("Gender")}
                 options={[
-                  { value: "", label: "Select..." },
-                  { value: "male", label: "Male" },
-                  { value: "female", label: "Female" },
-                  { value: "other", label: "Other" },
+                  { value: "", label: payrollText("Select...") },
+                  { value: "male", label: payrollText("Male") },
+                  { value: "female", label: payrollText("Female") },
+                  { value: "other", label: payrollText("Other") },
                 ]}
               />
             </div>
@@ -217,17 +230,17 @@ export function EmployeeCreatePage() {
         {/* Employment Details */}
         <Card>
           <CardHeader>
-            <CardTitle>Employment Details</CardTitle>
+            <CardTitle>{payrollText("Employment Details")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               <Input
                 id="employee_id"
                 name="employee_id"
-                label="Employee ID"
-                placeholder="EMP009"
+                label={payrollText("Employee ID")}
+                placeholder={payrollText("EMP009")}
                 pattern="[A-Za-z0-9._\-]+"
-                title="Letters, digits, dots, dashes or underscores only"
+                title={payrollText("Letters, digits, dots, dashes or underscores only")}
                 maxLength={50}
                 required
               />
@@ -240,10 +253,10 @@ export function EmployeeCreatePage() {
                 <SelectField
                   id="department"
                   name="department"
-                  label="Department"
+                  label={payrollText("Department")}
                   required
                   options={[
-                    { value: "", label: "Select department..." },
+                    { value: "", label: payrollText("Select department...") },
                     ...departments.map((d) => ({ value: d.name, label: d.name })),
                   ]}
                 />
@@ -251,35 +264,37 @@ export function EmployeeCreatePage() {
                 <Input
                   id="department"
                   name="department"
-                  label="Department"
-                  placeholder="Engineering"
+                  label={payrollText("Department")}
+                  placeholder={payrollText("Engineering")}
                   required
-                  title="No departments configured yet — add some from Settings > Departments"
+                  title={payrollText(
+                    "No departments configured yet — add some from Settings > Departments",
+                  )}
                 />
               )}
               <Input
                 id="designation"
                 name="designation"
-                label="Designation"
-                placeholder="Software Engineer"
+                label={payrollText("Designation")}
+                placeholder={payrollText("Software Engineer")}
                 required
               />
               <Input
                 id="date_of_joining"
                 name="date_of_joining"
-                label="Date of Joining"
+                label={payrollText("Date of Joining")}
                 type="date"
                 required
               />
               <SelectField
                 id="employment_type"
                 name="employment_type"
-                label="Employment Type"
+                label={payrollText("Employment Type")}
                 options={[
-                  { value: "full_time", label: "Full Time" },
-                  { value: "part_time", label: "Part Time" },
-                  { value: "contract", label: "Contract" },
-                  { value: "intern", label: "Intern" },
+                  { value: "full_time", label: payrollText("Full Time") },
+                  { value: "part_time", label: payrollText("Part Time") },
+                  { value: "contract", label: payrollText("Contract") },
+                  { value: "intern", label: payrollText("Intern") },
                 ]}
               />
             </div>
@@ -289,33 +304,35 @@ export function EmployeeCreatePage() {
         {/* Bank Details */}
         <Card>
           <CardHeader>
-            <CardTitle>Bank Details</CardTitle>
+            <CardTitle>{payrollText("Bank Details")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               <Input
                 id="bank_name"
                 name="bank_name"
-                label="Bank Name"
-                placeholder="HDFC Bank"
+                label={payrollText("Bank Name")}
+                placeholder={payrollText("HDFC Bank")}
                 pattern="^[A-Za-z\u00C0-\u024F\s.,&\-]+$"
-                title="Letters, spaces, and . , & - only (no numbers)"
+                title={payrollText("Letters, spaces, and . , & - only (no numbers)")}
                 required
               />
               <Input
                 id="account_number"
                 name="account_number"
-                label="Account Number"
+                label={payrollText("Account Number")}
                 placeholder="1234567890"
                 required
               />
               <Input
                 id="ifsc"
                 name="ifsc"
-                label="IFSC Code"
-                placeholder="HDFC0001234"
+                label={payrollText("IFSC Code")}
+                placeholder={payrollText("HDFC0001234")}
                 pattern="[A-Z]{4}0[A-Z0-9]{6}"
-                title="11 chars: 4 capital letters, then 0, then 6 alphanumerics (e.g. HDFC0001234)"
+                title={payrollText(
+                  "11 chars: 4 capital letters, then 0, then 6 alphanumerics (e.g. HDFC0001234)",
+                )}
                 style={{ textTransform: "uppercase" }}
                 maxLength={11}
                 minLength={11}
@@ -335,38 +352,43 @@ export function EmployeeCreatePage() {
         {/* Tax & Statutory */}
         <Card>
           <CardHeader>
-            <CardTitle>Tax & Statutory</CardTitle>
+            <CardTitle>{payrollText("Tax & Statutory")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               <Input
                 id="pan"
                 name="pan"
-                label="PAN Number"
-                placeholder="ABCPS1234F"
+                label={payrollText("PAN Number")}
+                placeholder={payrollText("ABCPS1234F")}
                 pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]"
-                title="PAN must match the format AAAAA9999A"
+                title={payrollText("PAN must match the format AAAAA9999A")}
                 maxLength={10}
                 style={{ textTransform: "uppercase" }}
                 required
               />
-              <Input id="uan" name="uan" label="UAN / PF Number" placeholder="BGBNG/12345/009" />
+              <Input
+                id="uan"
+                name="uan"
+                label={payrollText("UAN / PF Number")}
+                placeholder={payrollText("BGBNG/12345/009")}
+              />
               <SelectField
                 id="pfOptOut"
                 name="pfOptOut"
-                label="Recorded PF exclusion?"
+                label={payrollText("Recorded PF exclusion?")}
                 options={[
-                  { value: "false", label: "No recorded exclusion" },
-                  { value: "true", label: "Yes — specify recorded reason" },
+                  { value: "false", label: payrollText("No recorded exclusion") },
+                  { value: "true", label: payrollText("Yes — specify recorded reason") },
                 ]}
               />
               <SelectField
                 id="tax_regime"
                 name="tax_regime"
-                label="Tax Regime"
+                label={payrollText("Tax Regime")}
                 options={[
-                  { value: "new", label: "New Regime (Default)" },
-                  { value: "old", label: "Old Regime" },
+                  { value: "new", label: payrollText("New Regime (Default)") },
+                  { value: "old", label: payrollText("Old Regime") },
                 ]}
               />
               <PFMembershipFields />
@@ -376,10 +398,10 @@ export function EmployeeCreatePage() {
 
         <div className="flex justify-end gap-3">
           <Button variant="outline" type="button" onClick={() => navigate("/employees")}>
-            Cancel
+            {payrollText("Cancel")}
           </Button>
           <Button type="submit" loading={mutation.isPending}>
-            Save Employee
+            {payrollText("Save Employee")}
           </Button>
         </div>
       </form>
